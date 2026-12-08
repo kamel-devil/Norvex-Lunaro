@@ -210,14 +210,6 @@ Future<void> route(
           onLoginSuccess: onLoginSuccess);
     } else if (token != null) {
       authProvider.navigateToHome(fromPage, onLoginSuccess);
-    } else if (temporaryToken != null && temporaryToken.isNotEmpty) {
-      RouterHelper.getOtpRegistrationRoute(
-          tempToken: temporaryToken,
-          userInput: email ?? '',
-          userName: name ?? '',
-          action: RouteAction.pushNamedAndRemoveUntil,
-          toNavigateScreen: fromPage,
-          onLoginSuccess: onLoginSuccess);
     } else if (profileModel != null) {
       showModalBottomSheet(
           context: Get.context!,
@@ -228,7 +220,16 @@ Future<void> route(
                 profileModel: profileModel,
                 socialLoginMedium: loginMedium!,
                 con: con,
+                tempToken: temporaryToken,
               ));
+    } else if (temporaryToken != null && temporaryToken.isNotEmpty) {
+      RouterHelper.getOtpRegistrationRoute(
+          tempToken: temporaryToken,
+          userInput: email ?? '',
+          userName: name ?? '',
+          action: RouteAction.pushNamedAndRemoveUntil,
+          toNavigateScreen: fromPage,
+          onLoginSuccess: onLoginSuccess);
     } else {
       showCustomSnackBar(errorMessage, Get.context!);
     }
@@ -293,11 +294,17 @@ Future<void> appleLogin(BuildContext context, String? fromPage,
       AppleIDAuthorizationScopes.fullName
     ]);
 
-    id = credential.authorizationCode;
+    final bool hasIdentityToken =
+        credential.identityToken != null && credential.identityToken!.isNotEmpty;
+    id = hasIdentityToken
+        ? (credential.userIdentifier ?? credential.authorizationCode)
+        : credential.authorizationCode;
     email = await Provider.of<AuthController>(Get.context!, listen: false)
         .onConfigurationAppleEmail(credential);
 
-    token = credential.authorizationCode;
+    token = hasIdentityToken
+        ? credential.identityToken!
+        : credential.authorizationCode;
     medium = 'apple';
     socialLogin.email = email;
     socialLogin.medium = medium;

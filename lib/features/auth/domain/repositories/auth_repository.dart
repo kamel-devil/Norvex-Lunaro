@@ -90,7 +90,6 @@ class AuthRepository implements AuthRepoInterface{
     try {
       String? deviceToken = await _getDeviceToken();
       FirebaseMessaging.instance.subscribeToTopic(AppConstants.topic);
-      FirebaseMessaging.instance.subscribeToTopic(AppConstants.demoTopic);
       Response response = await dioClient!.post(
         AppConstants.tokenUri,
         data: {"_method": "put", 'guest_id' : Provider.of<AuthController>(Get.context!, listen: false).getGuestToken(),
@@ -313,12 +312,17 @@ class AuthRepository implements AuthRepoInterface{
   }
 
   @override
-  Future<ApiResponseModel> registerWithOtp(String name, {String? email, required String phone}) async {
+  Future<ApiResponseModel> registerWithOtp(String name, {String? email, required String phone, String? tempToken}) async {
 
     try {
       Response response = await dioClient!.post(
         AppConstants.registerWithOtp,
-        data: {"name": name, "email": email, "phone": phone},
+        data: {
+          "name": name,
+          "email": email,
+          "phone": phone,
+          if (tempToken != null && tempToken.isNotEmpty) "temp_token": tempToken,
+        },
       );
       return ApiResponseModel.withSuccess(response);
     } catch (e) {
@@ -328,11 +332,16 @@ class AuthRepository implements AuthRepoInterface{
 
 
   @override
-  Future<ApiResponseModel> registerWithSocialMedia(String name, {required String email,String? phone}) async {
+  Future<ApiResponseModel> registerWithSocialMedia(String name, {required String email, String? phone, String? tempToken}) async {
     try {
       Response response = await dioClient!.post(
         AppConstants.registerWithSocialMedia,
-        data: {"name": name, "email": email, "phone": phone},
+        data: {
+          "name": name,
+          "email": email,
+          "phone": phone,
+          if (tempToken != null && tempToken.isNotEmpty) "temp_token": tempToken,
+        },
       );
       return ApiResponseModel.withSuccess(response);
     } catch (e) {
@@ -342,11 +351,16 @@ class AuthRepository implements AuthRepoInterface{
 
 
   @override
-  Future<ApiResponseModel> existingAccountCheck({required String email, required int userResponse, required String medium}) async {
+  Future<ApiResponseModel> existingAccountCheck({required String email, required int userResponse, required String medium, String? tempToken}) async {
     try {
       Response response = await dioClient!.post(
         AppConstants.existingAccountCheck,
-        data: {"email": email, "user_response": userResponse, "medium": medium},
+        data: {
+          "email": email,
+          "user_response": userResponse,
+          "medium": medium,
+          if (tempToken != null && tempToken.isNotEmpty) "temp_token": tempToken,
+        },
       );
       return ApiResponseModel.withSuccess(response);
     } catch (e) {

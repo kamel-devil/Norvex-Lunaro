@@ -30,12 +30,7 @@ class DioClient {
       ..options.connectTimeout = const Duration(seconds: 15)
       ..options.receiveTimeout = const Duration(seconds: 20)
       ..options.sendTimeout = const Duration(seconds: 20)
-      ..options.headers = {
-        'Content-Type': 'application/json; charset=UTF-8',
-        'Authorization': 'Bearer $token',
-        'Accept': 'application/json',
-        AppConstants.langKey : countryCode == 'US'? 'en':countryCode!.toLowerCase(),
-      };
+      ..options.headers = _buildHeaders(token, countryCode);
     if (!kIsWeb && dio?.httpClientAdapter is IOHttpClientAdapter) {
       (dio!.httpClientAdapter as IOHttpClientAdapter).createHttpClient = () {
         final client = HttpClient();
@@ -49,17 +44,30 @@ class DioClient {
     }
   }
 
+  Map<String, dynamic> _buildHeaders(String? authToken, String? langCountryCode) {
+    final String normalizedLang = (langCountryCode == null || langCountryCode == 'US' || langCountryCode == 'en')
+        ? 'en'
+        : langCountryCode.toLowerCase();
+    final Map<String, dynamic> headers = <String, dynamic>{
+      'Content-Type': 'application/json; charset=UTF-8',
+      'Accept': 'application/json',
+      AppConstants.langKey: normalizedLang,
+    };
+    final String cleanToken = (authToken ?? '').trim();
+    if (cleanToken.isNotEmpty && cleanToken.toLowerCase() != 'null') {
+      headers['Authorization'] = 'Bearer $cleanToken';
+    }
+    return headers;
+  }
+
   void updateHeader(String? token, String? countryCode) {
     token = token ?? this.token;
-    countryCode = countryCode == null ? this.countryCode == 'US' ? 'en': this.countryCode!.toLowerCase(): countryCode == 'US' ? 'en' : countryCode.toLowerCase();
+    countryCode = countryCode == null
+        ? (this.countryCode == 'US' ? 'en' : (this.countryCode ?? 'sa').toLowerCase())
+        : (countryCode == 'US' ? 'en' : countryCode.toLowerCase());
     this.token = token;
     this.countryCode = countryCode;
-    dio!.options.headers = {
-      'Content-Type': 'application/json; charset=UTF-8',
-      'Authorization': 'Bearer $token',
-      'Accept': 'application/json',
-      AppConstants.langKey: countryCode == 'US'? 'en':countryCode.toLowerCase(),
-    };
+    dio!.options.headers = _buildHeaders(token, countryCode);
   }
 
   Future<Response> get(String uri, {
@@ -96,9 +104,11 @@ class DioClient {
     String? filePath,
   }) async {
     final directory = await getApplicationDocumentsDirectory();
-    final filePath = path.join(directory.path, 'order.pdf');
+    final String targetPath = (filePath != null && filePath.isNotEmpty)
+        ? filePath
+        : path.join(directory.path, 'order.pdf');
     try {
-      var response = await dio!.download(uri, filePath);
+      var response = await dio!.download(uri, targetPath);
       return response;
     } on SocketException catch (e) {
       throw SocketException(e.toString());

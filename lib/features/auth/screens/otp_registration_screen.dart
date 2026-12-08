@@ -181,7 +181,7 @@ class _OtpRegistrationScreenState extends State<OtpRegistrationScreen> {
                                       }
                                       else{
                                         if(isNumber){
-                                          authProvider.registerWithOtp(name, email: email, phone: widget.userInput).then((value){
+                                          authProvider.registerWithOtp(name, email: email, phone: widget.userInput, tempToken: widget.tempToken).then((value){
                                             if(value.isSuccess) {
                                               if (authProvider.isActiveRememberMe) {
                                                 String userCountryCode = NumberCheckerHelper.getCountryCode(widget.userInput)!;
@@ -202,7 +202,7 @@ class _OtpRegistrationScreenState extends State<OtpRegistrationScreen> {
                                         }else {
                                           phone = countryCode! + phone;
 
-                                          authProvider.registerWithSocialMedia(name, email: widget.userInput, phone: phone).then((value) {
+                                          authProvider.registerWithSocialMedia(name, email: widget.userInput, phone: phone, tempToken: widget.tempToken).then((value) {
                                             final (responseModel, tempToken) = value;
                                             if(responseModel.isSuccess && tempToken == null) {
                                               authProvider.saveUserEmailAndPassword(UserLogData(

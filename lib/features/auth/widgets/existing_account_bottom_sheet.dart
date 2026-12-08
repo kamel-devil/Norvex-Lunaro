@@ -14,11 +14,13 @@ class ExistingAccountBottomSheet extends StatefulWidget {
   final ProfileModel profileModel;
   final String socialLoginMedium;
   final BuildContext con;
+  final String? tempToken;
   const ExistingAccountBottomSheet({
     super.key,
     required this.profileModel,
     required this.socialLoginMedium,
-    required this.con
+    required this.con,
+    this.tempToken,
   });
 
 
@@ -124,7 +126,8 @@ class _ExistingAccountBottomSheetState extends State<ExistingAccountBottomSheet>
                       authProvider.existingAccountCheck(
                           email: widget.profileModel.email!,
                           userResponse: 0,
-                          medium: widget.socialLoginMedium
+                          medium: widget.socialLoginMedium,
+                          tempToken: widget.tempToken,
                       ).then((value){
 
                         final (responseModel, tempToken) = value;
@@ -171,7 +174,8 @@ class _ExistingAccountBottomSheetState extends State<ExistingAccountBottomSheet>
                       authProvider.existingAccountCheck(
                           email: widget.profileModel.email!,
                           userResponse: 1,
-                          medium: widget.socialLoginMedium
+                          medium: widget.socialLoginMedium,
+                          tempToken: widget.tempToken,
                       ).then((value){
 
                         final (responseModel, tempToken) = value;

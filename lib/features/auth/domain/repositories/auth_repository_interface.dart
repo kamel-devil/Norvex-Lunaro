@@ -65,13 +65,13 @@ abstract class AuthRepoInterface<T> implements RepositoryInterface{
 
   Future<ApiResponseModel> firebaseAuthVerify({required String phoneNumber, required String session, required String otp, required bool isForgetPassword});
 
-  Future<ApiResponseModel> registerWithOtp(String name, {String? email, required String phone});
+  Future<ApiResponseModel> registerWithOtp(String name, {String? email, required String phone, String? tempToken});
 
-  Future<ApiResponseModel> registerWithSocialMedia(String name, {required String email,String? phone});
+  Future<ApiResponseModel> registerWithSocialMedia(String name, {required String email, String? phone, String? tempToken});
 
   Future<ApiResponseModel> verifyToken(String email, String token);
 
-  Future<ApiResponseModel> existingAccountCheck({required String email, required int userResponse, required String medium});
+  Future<ApiResponseModel> existingAccountCheck({required String email, required int userResponse, required String medium, String? tempToken});
 
   Future<ApiResponseModel> verifyProfileInfo(String userInput, String token, String type);
 

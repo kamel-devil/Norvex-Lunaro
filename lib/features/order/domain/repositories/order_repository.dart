@@ -2,8 +2,11 @@
 import 'package:kk_thotix_norvex_lunaro/data/datasource/remote/dio/dio_client.dart';
 import 'package:kk_thotix_norvex_lunaro/data/datasource/remote/exception/api_error_handler.dart';
 import 'package:kk_thotix_norvex_lunaro/data/model/api_response.dart';
+import 'package:kk_thotix_norvex_lunaro/features/auth/controllers/auth_controller.dart';
 import 'package:kk_thotix_norvex_lunaro/features/order/domain/repositories/order_repository_interface.dart';
+import 'package:kk_thotix_norvex_lunaro/main.dart';
 import 'package:kk_thotix_norvex_lunaro/utill/app_constants.dart';
+import 'package:provider/provider.dart';
 import 'dart:async';
 
 class OrderRepository implements OrderRepositoryInterface{
@@ -22,10 +25,19 @@ class OrderRepository implements OrderRepositoryInterface{
   }
 
 
+  String _guestQuerySuffix() {
+    final ctx = Get.context;
+    if (ctx == null) return '';
+    final auth = Provider.of<AuthController>(ctx, listen: false);
+    if (auth.isLoggedIn()) return '';
+    final guestId = auth.getGuestToken();
+    return (guestId != null && guestId.isNotEmpty) ? '&guest_id=$guestId' : '';
+  }
+
   @override
   Future<ApiResponseModel> getTrackingInfo(String orderID) async {
     try {
-      final response = await dioClient!.get(AppConstants.trackingUri+orderID);
+      final response = await dioClient!.get('${AppConstants.trackingUri}$orderID${_guestQuerySuffix()}');
       return ApiResponseModel.withSuccess(response);
     } catch (e) {
       return ApiResponseModel.withError(ApiErrorHandler.getMessage(e));
@@ -35,7 +47,7 @@ class OrderRepository implements OrderRepositoryInterface{
   @override
   Future<ApiResponseModel> cancelOrder(int? orderId) async {
     try {
-      final response = await dioClient!.get('${AppConstants.cancelOrderUri}?order_id=$orderId');
+      final response = await dioClient!.get('${AppConstants.cancelOrderUri}?order_id=$orderId${_guestQuerySuffix()}');
       return ApiResponseModel.withSuccess(response);
     } catch (e) {
       return ApiResponseModel.withError(ApiErrorHandler.getMessage(e));

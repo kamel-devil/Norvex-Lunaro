@@ -198,9 +198,16 @@ class RefundDetailsWidgetState extends State<RefundDetailsWidget> {
                                       return  refund.refundResultModel!.refundRequest![0].images!.isNotEmpty?
                                       Padding(padding: const EdgeInsets.only(left: Dimensions.paddingSizeDefault,),
                                         child: Stack(children: [
-                                          InkWell(onTap: () => showDialog(context: context, builder: (ctx) =>
-                                              ImageDialog(imageUrl:'${AppConstants.baseUrl}/storage/app/public/refund/'
-                                                  '${refund.refundResultModel!.refundRequest![0].images![index]}'), ),
+                                          InkWell(onTap: () => showDialog(context: context, builder: (ctx) {
+                                                final fullUrl = (refund.refundResultModel!.refundRequest![0].imagesFullUrl != null &&
+                                                        index < refund.refundResultModel!.refundRequest![0].imagesFullUrl!.length)
+                                                    ? refund.refundResultModel!.refundRequest![0].imagesFullUrl![index].path
+                                                    : null;
+                                                final imageUrl = (fullUrl != null && fullUrl.isNotEmpty)
+                                                    ? fullUrl
+                                                    : '${AppConstants.baseUrl}/storage/refund/${refund.refundResultModel!.refundRequest![0].images![index]}';
+                                                return ImageDialog(imageUrl: imageUrl);
+                                              }),
                                             child: Container(width: 85, height: 85,
                                               decoration: const BoxDecoration(
                                                   color: Colors.white, borderRadius: BorderRadius.all(Radius.circular(20))),

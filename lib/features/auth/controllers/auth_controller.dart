@@ -68,7 +68,7 @@ class AuthController with ChangeNotifier {
   bool get isForgotPasswordLoading => _isForgotPasswordLoading;
   set setForgetPasswordLoading(bool value) => _isForgotPasswordLoading = value;
 
-  String countryDialCode = '+880';
+  String countryDialCode = '+20';
   void setCountryCode( String countryCode, {bool notify = true}){
     countryDialCode  = countryCode;
     if(notify){
@@ -131,26 +131,20 @@ class AuthController with ChangeNotifier {
       if(map.containsKey('user')){
         try{
           profileModel = ProfileModel.fromJson(map['user']);
-          callback(true, null, null, profileModel, message, socialLogin.medium, null, socialLogin.email, socialLogin.name);
+          callback(true, null, temporaryToken, profileModel, message, socialLogin.medium, null, socialLogin.email, socialLogin.name, fromPage, onLoginSuccess);
         }catch(e) {
           if (kDebugMode) {
             print('----------$e------------');
           }
         }
-      }
-
-      if(token != null && token.isNotEmpty) {
+      } else if(token != null && token.isNotEmpty) {
         authServiceInterface.saveUserToken(token);
         await authServiceInterface.updateDeviceToken();
-        setCurrentLanguage(Provider.of<LocalizationController>(Get.context!, listen: false).getCurrentLanguage() ?? 'en');
+        setCurrentLanguage(Provider.of<LocalizationController>(Get.context!, listen: false).getCurrentLanguage() ?? 'sa');
         callback(true, token, null, null, message, socialLogin.medium, null, socialLogin.email, socialLogin.name, fromPage, onLoginSuccess);
-      }
-
-      if(temporaryToken != null && temporaryToken.isNotEmpty) {
+      } else if(temporaryToken != null && temporaryToken.isNotEmpty) {
         callback(true, null, temporaryToken, null, message, socialLogin.medium, null, socialLogin.email, socialLogin.name, fromPage, onLoginSuccess);
-      }
-
-      if(phone != null && phone.isNotEmpty && !isPhoneVerified && (customerVerification?.phone == 1 || customerVerification?.firebase == 1)) {
+      } else if(phone != null && phone.isNotEmpty && !isPhoneVerified && (customerVerification?.phone == 1 || customerVerification?.firebase == 1)) {
         callback(true, null, null, null, message, socialLogin.medium, phone, socialLogin.email, socialLogin.name, fromPage, onLoginSuccess);
       }
 
@@ -647,11 +641,11 @@ class AuthController with ChangeNotifier {
 
 
 
-  Future<ResponseModel> registerWithOtp (String name, {String? email, required String phone}) async {
+  Future<ResponseModel> registerWithOtp (String name, {String? email, required String phone, String? tempToken}) async {
     _isPhoneNumberVerificationButtonLoading = true;
     _loginErrorMessage = '';
     notifyListeners();
-    ApiResponseModel apiResponse = await authServiceInterface.registerWithOtp(name, email: email, phone: phone);
+    ApiResponseModel apiResponse = await authServiceInterface.registerWithOtp(name, email: email, phone: phone, tempToken: tempToken);
     ResponseModel responseModel;
     if (apiResponse.response != null && apiResponse.response!.statusCode == 200) {
       String? token;
@@ -712,14 +706,14 @@ class AuthController with ChangeNotifier {
     return (responseModel, tempToken);
   }
 
-  Future<(ResponseModel, String?)> registerWithSocialMedia (String name, {required String email, String? phone}) async {
+  Future<(ResponseModel, String?)> registerWithSocialMedia (String name, {required String email, String? phone, String? tempToken}) async {
     _isPhoneNumberVerificationButtonLoading = true;
     _loginErrorMessage = '';
     notifyListeners();
-    ApiResponseModel apiResponse  = await authServiceInterface.registerWithSocialMedia(name, email: email, phone: phone);
+    ApiResponseModel apiResponse  = await authServiceInterface.registerWithSocialMedia(name, email: email, phone: phone, tempToken: tempToken);
     ResponseModel responseModel;
     String? token;
-    String? tempToken;
+    String? nextTempToken;
 
     if (apiResponse.response != null && apiResponse.response!.statusCode == 200) {
 
@@ -728,13 +722,13 @@ class AuthController with ChangeNotifier {
         token = map["token"];
       }
       if(map.containsKey('temp_token')){
-        tempToken = map["temp_token"];
+        nextTempToken = map["temp_token"];
       }
 
       if(token != null){
         authServiceInterface.saveUserToken(token);
         responseModel = ResponseModel('verification', true);
-      }else if(tempToken != null){
+      }else if(nextTempToken != null){
         responseModel = ResponseModel('verification', true);
       }else{
         responseModel = ResponseModel('', false);
@@ -746,7 +740,7 @@ class AuthController with ChangeNotifier {
     }
     _isPhoneNumberVerificationButtonLoading = false;
     notifyListeners();
-    return (responseModel, tempToken);
+    return (responseModel, nextTempToken);
   }
 
 
@@ -1032,13 +1026,13 @@ class AuthController with ChangeNotifier {
   }
 
 
-  Future<(ResponseModel?, String?)> existingAccountCheck ({required String email, required int userResponse, required String medium}) async{
+  Future<(ResponseModel?, String?)> existingAccountCheck ({required String email, required int userResponse, required String medium, String? tempToken}) async{
     _isPhoneNumberVerificationButtonLoading = true;
     notifyListeners();
-    ApiResponseModel apiResponse = await authServiceInterface.existingAccountCheck(email: email, userResponse: userResponse, medium: medium);
+    ApiResponseModel apiResponse = await authServiceInterface.existingAccountCheck(email: email, userResponse: userResponse, medium: medium, tempToken: tempToken);
     ResponseModel responseModel;
     String? token;
-    String? tempToken;
+    String? nextTempToken;
     if (apiResponse.response != null && apiResponse.response!.statusCode == 200) {
 
 
@@ -1049,13 +1043,13 @@ class AuthController with ChangeNotifier {
       }
 
       if(map.containsKey('temp_token')){
-        tempToken = map["temp_token"];
+        nextTempToken = map["temp_token"];
       }
 
       if(token != null){
         await authServiceInterface.saveUserToken(token);
         responseModel = ResponseModel('token', true);
-      } else if(tempToken != null){
+      } else if(nextTempToken != null){
         responseModel = ResponseModel('tempToken', true);
       } else{
         responseModel = ResponseModel('', true);
@@ -1067,7 +1061,7 @@ class AuthController with ChangeNotifier {
     }
     _isPhoneNumberVerificationButtonLoading = false;
     notifyListeners();
-    return (responseModel, tempToken);
+    return (responseModel, nextTempToken);
   }
 
   Future<void> getGuestIdUrl() async {

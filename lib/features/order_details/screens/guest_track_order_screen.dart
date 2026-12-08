@@ -25,6 +25,13 @@ class _GuestTrackOrderScreenState extends State<GuestTrackOrderScreen> {
   GlobalKey<FormState> formKey = GlobalKey();
 
   @override
+  void dispose() {
+    orderIdController.dispose();
+    phoneNumberController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
         appBar: CustomAppBar(title: getTranslated('TRACK_ORDER', context)),
@@ -59,19 +66,31 @@ class _GuestTrackOrderScreenState extends State<GuestTrackOrderScreen> {
                       value, 'order_id_is_required'),
                 ),
                 const SizedBox(height: Dimensions.paddingSizeDefault),
+                AuthFieldLabel(getTranslated('phone_number', context) ?? 'Phone number'),
+                CustomTextFieldWidget(
+                  controller: phoneNumberController,
+                  prefixIcon: Images.callIcon,
+                  prefixColor: Theme.of(context).primaryColor,
+                  inputType: TextInputType.phone,
+                  hintText: getTranslated('enter_phone_number', context),
+                  showLabelText: false,
+                  validator: (value) => ValidateCheck.validateEmptyText(
+                      value, 'phone_number_is_required'),
+                ),
+                const SizedBox(height: Dimensions.paddingSizeDefault),
                 CustomButton(
                   isLoading: orderTrackingProvider.searching,
                   buttonText: '${getTranslated('track_order', context)}',
                   onTap: () async {
                     FocusManager.instance.primaryFocus?.unfocus();
                     String orderId = orderIdController.text.trim();
-                    // String phone = phoneNumberController.text.trim();
+                    String phone = phoneNumberController.text.trim();
 
                     if (formKey.currentState?.validate() ?? false) {
                       await orderTrackingProvider
                           .trackOrder(
                               orderId: orderId.toString(),
-                              phoneNumber: '',
+                              phoneNumber: phone,
                               isUpdate: true)
                           .then((value) {
                         if (value.response?.statusCode == 200) {
@@ -79,7 +98,7 @@ class _GuestTrackOrderScreenState extends State<GuestTrackOrderScreen> {
                             RouterHelper.getOrderDetailsScreenRoute(
                               action: RouteAction.push,
                               orderId: int.parse(orderIdController.text.trim()),
-                              phone: '',
+                              phone: phone,
                             );
                           }
                         }

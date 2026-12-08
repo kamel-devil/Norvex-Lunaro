@@ -76,8 +76,15 @@ class OrderDetailsRepository implements OrderDetailsRepositoryInterface {
   Future<ApiResponseModel> trackYourOrder(
       String orderId, String phoneNumber) async {
     try {
-      final response = await dioClient!.post(AppConstants.orderTrack,
-          data: {'order_id': orderId, 'phone_number': '23672346'});
+      final ctx = Get.context;
+      final String? guestId = ctx != null
+          ? Provider.of<AuthController>(ctx, listen: false).getGuestToken()
+          : null;
+      final response = await dioClient!.post(AppConstants.orderTrack, data: {
+        'order_id': orderId,
+        'phone_number': phoneNumber.trim(),
+        if (guestId != null && guestId.isNotEmpty) 'guest_id': guestId,
+      });
       return ApiResponseModel.withSuccess(response);
     } catch (e) {
       return ApiResponseModel.withError(ApiErrorHandler.getMessage(e));
@@ -122,8 +129,19 @@ class OrderDetailsRepository implements OrderDetailsRepositoryInterface {
   @override
   Future getOrderInvoice(String orderID) async {
     try {
+      final ctx = Get.context;
+      String guestSuffix = '';
+      if (ctx != null) {
+        final auth = Provider.of<AuthController>(ctx, listen: false);
+        if (!auth.isLoggedIn()) {
+          final gid = auth.getGuestToken();
+          if (gid != null && gid.isNotEmpty) {
+            guestSuffix = '&guest_id=$gid';
+          }
+        }
+      }
       final response =
-          await dioClient!.get('${AppConstants.generateInvoice}$orderID');
+          await dioClient!.get('${AppConstants.generateInvoice}$orderID$guestSuffix');
       return ApiResponseModel.withSuccess(response);
     } catch (e) {
       return ApiResponseModel.withError(ApiErrorHandler.getMessage(e));

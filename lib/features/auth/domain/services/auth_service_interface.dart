@@ -62,13 +62,13 @@ abstract class AuthServiceInterface{
 
   Future<dynamic> firebaseAuthVerify({required String phoneNumber, required String session, required String otp, required bool isForgetPassword});
 
-  Future<dynamic> registerWithOtp(String name, {String? email, required String phone});
+  Future<dynamic> registerWithOtp(String name, {String? email, required String phone, String? tempToken});
 
-  Future<dynamic> registerWithSocialMedia(String name, {required String email,String? phone});
+  Future<dynamic> registerWithSocialMedia(String name, {required String email, String? phone, String? tempToken});
 
   Future<dynamic> verifyToken(String email, String token);
 
-  Future<dynamic> existingAccountCheck({required String email, required int userResponse, required String medium});
+  Future<dynamic> existingAccountCheck({required String email, required int userResponse, required String medium, String? tempToken});
 
   Future<dynamic>  verifyProfileInfo({required String userInput, required String token, required String type});
 

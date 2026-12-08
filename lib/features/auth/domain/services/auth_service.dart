@@ -161,14 +161,14 @@ class AuthService implements AuthServiceInterface{
   }
 
   @override
-  Future registerWithOtp(String name, {String? email, required String phone}) {
-    return authRepoInterface.registerWithOtp(name, email: email, phone: phone);
+  Future registerWithOtp(String name, {String? email, required String phone, String? tempToken}) {
+    return authRepoInterface.registerWithOtp(name, email: email, phone: phone, tempToken: tempToken);
   }
 
 
   @override
-  Future registerWithSocialMedia(String name, {required String email,String? phone})  {
-    return authRepoInterface.registerWithSocialMedia(name, email: email, phone: phone);
+  Future registerWithSocialMedia(String name, {required String email, String? phone, String? tempToken})  {
+    return authRepoInterface.registerWithSocialMedia(name, email: email, phone: phone, tempToken: tempToken);
   }
 
   @override
@@ -177,8 +177,8 @@ class AuthService implements AuthServiceInterface{
   }
 
   @override
-  Future existingAccountCheck({required String email, required int userResponse, required String medium}) {
-    return authRepoInterface.existingAccountCheck(email: email, userResponse: userResponse, medium: medium);
+  Future existingAccountCheck({required String email, required int userResponse, required String medium, String? tempToken}) {
+    return authRepoInterface.existingAccountCheck(email: email, userResponse: userResponse, medium: medium, tempToken: tempToken);
   }
 
   @override

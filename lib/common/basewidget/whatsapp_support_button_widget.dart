@@ -38,15 +38,15 @@ class _WhatsAppSupportButtonState extends State<WhatsAppSupportButton> {
     
     // Ensure phone number starts with +
     if (!cleanPhone.startsWith('+')) {
-      if (!cleanPhone.startsWith('966') && !cleanPhone.startsWith('20')) {
-        // If it doesn't have country code, assume Saudi Arabia (+966)
-        if (cleanPhone.startsWith('05')) {
-          cleanPhone = '+966${cleanPhone.substring(1)}';
-        } else {
-          cleanPhone = '+966$cleanPhone';
-        }
-      } else {
+      if (cleanPhone.startsWith('20') || cleanPhone.startsWith('966')) {
         cleanPhone = '+$cleanPhone';
+      } else if (cleanPhone.startsWith('01')) {
+        // Egyptian mobile number (010/011/012/015)
+        cleanPhone = '+20${cleanPhone.substring(1)}';
+      } else if (cleanPhone.startsWith('05')) {
+        cleanPhone = '+966${cleanPhone.substring(1)}';
+      } else {
+        cleanPhone = '+20$cleanPhone';
       }
     }
 
