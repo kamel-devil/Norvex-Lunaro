@@ -46,6 +46,15 @@ class BannerController extends ChangeNotifier {
       onResponse: (data, _){
         _mainBannerList = [];
         _footerBannerList = [];
+        promoBannerMiddleTop = null;
+        promoBannerRight = null;
+        promoBannerMiddleBottom = null;
+        promoBannerLeft = null;
+        promoBannerBottom = null;
+        sideBarBanner = null;
+        sideBarBannerBottom = null;
+        topSideBarBannerBottom = null;
+        mainSectionBanner = null;
 
         data.forEach((bannerModel) {
           if(bannerModel['banner_type'] == 'Main Banner'){
