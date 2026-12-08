@@ -1,0 +1,15 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="1000" height="1000" role="img" aria-label="NTL Royal Interlaced Crest - Color">
+  <path fill="none" stroke="#C49A5C" stroke-width="1.6" d="M84 18 A84 84 0 0 0 84 182"/>
+  <path fill="none" stroke="#C49A5C" stroke-width="1.6" d="M116 18 A84 84 0 0 1 116 182"/>
+  <polygon fill="#C49A5C" points="100,12 104.5,17 100,22 95.5,17"/>
+  <polygon fill="#C49A5C" points="100,178 104.5,183 100,188 95.5,183"/>
+  <path fill="#176B52" d="M58 46 H142 V54.5 H139 V49.5 H61 V54.5 H58 Z"/>
+  <path fill="#176B52" d="M96.5 49.5 H103.5 V88 L96.5 79 Z"/>
+  <path fill="#176B52" d="M96.5 103 L103.5 112 V153 H96.5 Z"/>
+  <path fill="#176B52" d="M88 153 H112 V155.5 H88 Z"/>
+  <path fill="#102C3A" d="M45 66 H56 V68.5 H51 V135.5 H56 V138 H45 V135.5 H48.5 V68.5 H45 Z"/>
+  <path fill="#102C3A" d="M49.5 66 H59.5 L119 138 H109 Z"/>
+  <path fill="#102C3A" d="M112 66 H122 V68.5 H118.5 V138 H116 V68.5 H112 Z"/>
+  <path fill="#102C3A" d="M127 66 H137 V68.5 H133.5 V135.5 H152.5 V127.5 H155 V138 H127 V135.5 H130.5 V68.5 H127 Z"/>
+  <polygon fill="#C49A5C" points="151,123 153.8,125.8 151,128.6 148.2,125.8"/>
+</svg>

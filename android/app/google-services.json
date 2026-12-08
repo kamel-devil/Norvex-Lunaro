@@ -1,0 +1,90 @@
+{
+  "project_info": {
+    "project_number": "919651239643",
+    "project_id": "norvex-b77dc",
+    "storage_bucket": "norvex-b77dc.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:919651239643:android:6207181cbadd6be8abaefe",
+        "android_client_info": {
+          "package_name": "com.thotix.kk.norvexlunaro"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "919651239643-11o5bus1j0iei54jsgcuqj75rfegb0d1.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.thotix.kk.norvexlunaro",
+            "certificate_hash": "83f4ca435addc71ab95b9db1ad879e9a0a27153f"
+          }
+        },
+        {
+          "client_id": "919651239643-gtkagg53ih89pvhrp2cnr9taqdkf8644.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDiKdoUbpsp2BOOzsyUpa81yUJKYnCTrKg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "919651239643-gtkagg53ih89pvhrp2cnr9taqdkf8644.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "919651239643-d8a5pa29jlrhm5kh630ck75anchdn8cr.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.thotix.kk.norvexlunaro"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:919651239643:android:7c3cdc23dfac5e4dabaefe",
+        "android_client_info": {
+          "package_name": "com.thotix.kk.norvexlunaro.delivery"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "919651239643-gtkagg53ih89pvhrp2cnr9taqdkf8644.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDiKdoUbpsp2BOOzsyUpa81yUJKYnCTrKg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "919651239643-gtkagg53ih89pvhrp2cnr9taqdkf8644.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "919651239643-d8a5pa29jlrhm5kh630ck75anchdn8cr.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.thotix.kk.norvexlunaro"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

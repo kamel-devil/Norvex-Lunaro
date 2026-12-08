@@ -1,0 +1,660 @@
+import 'package:kk_thotix_norvex_lunaro/features/brand/widgets/home_brands_section.dart';
+import 'package:kk_thotix_norvex_lunaro/theme/app_palette.dart';
+import 'package:flutter/material.dart';
+import 'package:kk_thotix_norvex_lunaro/utill/app_constants.dart';
+import 'package:kk_thotix_norvex_lunaro/common/basewidget/title_row_widget.dart';
+import 'package:kk_thotix_norvex_lunaro/features/auth/controllers/auth_controller.dart';
+import 'package:kk_thotix_norvex_lunaro/features/banner/controllers/banner_controller.dart';
+import 'package:kk_thotix_norvex_lunaro/features/banner/widgets/fashion_banner_widget.dart';
+import 'package:kk_thotix_norvex_lunaro/features/banner/widgets/single_banner_widget.dart';
+import 'package:kk_thotix_norvex_lunaro/features/brand/controllers/brand_controller.dart';
+import 'package:kk_thotix_norvex_lunaro/features/cart/controllers/cart_controller.dart';
+import 'package:kk_thotix_norvex_lunaro/features/category/controllers/category_controller.dart';
+import 'package:kk_thotix_norvex_lunaro/features/category/widgets/category_list_widget.dart';
+import 'package:kk_thotix_norvex_lunaro/features/clearance_sale/widgets/clearance_sale_list_widget.dart';
+import 'package:kk_thotix_norvex_lunaro/features/deal/controllers/featured_deal_controller.dart';
+import 'package:kk_thotix_norvex_lunaro/features/deal/controllers/flash_deal_controller.dart';
+import 'package:kk_thotix_norvex_lunaro/features/deal/widgets/featured_deal_list_widget.dart';
+import 'package:kk_thotix_norvex_lunaro/features/deal/widgets/flash_deals_list_widget.dart';
+import 'package:kk_thotix_norvex_lunaro/features/home/shimmers/flash_deal_shimmer.dart';
+import 'package:kk_thotix_norvex_lunaro/features/home/widgets/announcement_widget.dart';
+import 'package:kk_thotix_norvex_lunaro/features/home/widgets/aster_theme/find_what_you_need_shimmer.dart';
+import 'package:kk_thotix_norvex_lunaro/features/home/widgets/fashion_theme/most_demanded_product_widget.dart';
+import 'package:kk_thotix_norvex_lunaro/features/home/widgets/fashion_theme/shop_again_from_your_recent_store_list_widget.dart';
+import 'package:kk_thotix_norvex_lunaro/features/home/widgets/featured_product_widget.dart';
+import 'package:kk_thotix_norvex_lunaro/features/home/widgets/just_for_you/just_for_you_widget.dart';
+import 'package:kk_thotix_norvex_lunaro/features/home/widgets/product_list_widget.dart';
+import 'package:kk_thotix_norvex_lunaro/features/home/widgets/search_home_page_widget.dart';
+import 'package:kk_thotix_norvex_lunaro/features/home/widgets/shop_again_from_recent_store_list_widget.dart';
+import 'package:kk_thotix_norvex_lunaro/features/notification/controllers/notification_controller.dart';
+import 'package:kk_thotix_norvex_lunaro/features/product/controllers/product_controller.dart';
+import 'package:kk_thotix_norvex_lunaro/features/product/controllers/seller_product_controller.dart';
+import 'package:kk_thotix_norvex_lunaro/features/product/enums/product_type.dart';
+import 'package:kk_thotix_norvex_lunaro/features/product/widgets/latest_product_list_widget.dart';
+import 'package:kk_thotix_norvex_lunaro/features/product/widgets/most_searching_product_list_widget.dart';
+import 'package:kk_thotix_norvex_lunaro/features/product/widgets/recommended_product_widget.dart';
+import 'package:kk_thotix_norvex_lunaro/features/profile/controllers/profile_contrroller.dart';
+import 'package:kk_thotix_norvex_lunaro/features/shop/controllers/shop_controller.dart';
+import 'package:kk_thotix_norvex_lunaro/features/home/widgets/top_seller_widget.dart';
+import 'package:kk_thotix_norvex_lunaro/features/splash/controllers/splash_controller.dart';
+import 'package:kk_thotix_norvex_lunaro/helper/responsive_helper.dart';
+import 'package:kk_thotix_norvex_lunaro/helper/route_healper.dart';
+import 'package:kk_thotix_norvex_lunaro/localization/language_constrants.dart';
+import 'package:kk_thotix_norvex_lunaro/main.dart';
+import 'package:kk_thotix_norvex_lunaro/theme/controllers/theme_controller.dart';
+import 'package:kk_thotix_norvex_lunaro/utill/custom_themes.dart';
+import 'package:kk_thotix_norvex_lunaro/utill/dimensions.dart';
+import 'package:kk_thotix_norvex_lunaro/utill/images.dart';
+import 'package:provider/provider.dart';
+
+
+class FashionThemeHomePage extends StatefulWidget {
+  const FashionThemeHomePage({super.key});
+
+  @override
+  State<FashionThemeHomePage> createState() => _FashionThemeHomePageState();
+
+  static Future<void> loadData(bool reload) async {
+    final flashDealController = Provider.of<FlashDealController>(Get.context!, listen: false);
+    final shopController = Provider.of<ShopController>(Get.context!, listen: false);
+    final categoryController = Provider.of<CategoryController>(Get.context!, listen: false);
+    final bannerController = Provider.of<BannerController>(Get.context!, listen: false);
+    final productController = Provider.of<ProductController>(Get.context!, listen: false);
+    final brandController = Provider.of<BrandController>(Get.context!, listen: false);
+    final featuredDealController = Provider.of<FeaturedDealController>(Get.context!, listen: false);
+    final notificationController = Provider.of<NotificationController>(Get.context!, listen: false);
+    final profileController = Provider.of<ProfileController>(Get.context!, listen: false);
+    final sellerProductController = Provider.of<SellerProductController>(Get.context!, listen: false);
+    final splashController = Provider.of<SplashController>(Get.context!, listen: false);
+
+    // Config is already loaded by the splash screen; only re-fetch on pull-to-refresh.
+    if (reload) {
+      splashController.initConfig(Get.context!, null, null);
+    }
+
+    shopController.getAllSellerList(offset: 1, isUpdate: reload);
+    if (reload) {
+      flashDealController.getFlashDealList(true, false);
+    }
+
+    bannerController.getBannerList();
+    categoryController.getCategoryList(reload);
+    brandController.getBrandList(offset: 1, isUpdate: reload);
+    productController.getLatestProductList(1, isUpdate: reload);
+    productController.getSelectedProductModel(1, isUpdate: reload);
+    productController.getFeaturedProductModel(1, isUpdate: reload);
+    featuredDealController.getFeaturedDealList();
+    productController.getRecommendedProduct();
+    productController.getMostDemandedProduct();
+    productController.getClearanceAllProductList(1, isUpdate: reload);
+
+    if (notificationController.notificationModel == null ||
+        (notificationController.notificationModel != null &&
+            notificationController.notificationModel!.notification!.isEmpty) ||
+        reload) {
+      notificationController.getNotificationList(1);
+    }
+
+    if (Provider.of<AuthController>(Get.context!, listen: false).isLoggedIn()) {
+      if (profileController.userInfoModel == null) {
+        await profileController.getUserInfo(Get.context!);
+      }
+      sellerProductController.getShopAgainFromRecentStore();
+    }
+  }
+
+}
+
+class _FashionThemeHomePageState extends State<FashionThemeHomePage> {
+  final ScrollController _scrollController = ScrollController();
+
+  final List<ProductType> productTypeList = [
+    ProductType.newArrival,
+    ProductType.topProduct,
+    ProductType.bestSelling,
+    ProductType.discountedProduct,
+  ];
+
+
+
+  String _greetingText(BuildContext context) {
+    final hour = DateTime.now().hour;
+    if (hour < 12) {
+      return getTranslated('good_morning', context) ?? 'Good morning';
+    }
+    if (hour < 17) {
+      return getTranslated('good_afternoon', context) ?? 'Good afternoon';
+    }
+    return getTranslated('good_evening', context) ?? 'Good evening';
+  }
+
+  bool singleVendor = false;
+  @override
+  void initState() {
+    super.initState();
+    singleVendor = Provider.of<SplashController>(context, listen: false).configModel!.businessMode == "single";
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(resizeToAvoidBottomInset: false,
+      body: SafeArea(child: RefreshIndicator(
+        onRefresh: () async {
+          await FashionThemeHomePage.loadData( true);
+
+        },
+        child: CustomScrollView(
+          controller: _scrollController,
+          cacheExtent: 600,
+          slivers: [
+            SliverAppBar(
+              floating: true,
+              elevation: 0,
+              centerTitle: false,
+              automaticallyImplyLeading: false,
+              backgroundColor: Theme.of(context).cardColor,
+              titleSpacing: 16,
+              title: Consumer<ProfileController>(
+                builder: (context, profileController, _) {
+                  final String name = profileController.userInfoModel?.fName ?? '';
+                  final String greeting = _greetingText(context);
+
+                  return Row(
+                    children: [
+                      Image.asset(Images.logoWithNameImage, height: 32),
+                      const SizedBox(width: 8),
+                      Container(
+                        height: 20,
+                        width: 1,
+                        color: Theme.of(context).dividerColor.withValues(alpha: .5),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Row(
+                              children: [
+                                Text(
+                                  greeting,
+                                  style: textRegular.copyWith(
+                                    fontSize: Dimensions.fontSizeExtraSmall,
+                                    color: Theme.of(context).hintColor,
+                                  ),
+                                ),
+                                const SizedBox(width: 3),
+                                const Text('👋', style: TextStyle(fontSize: 10)),
+                              ],
+                            ),
+                            Text(
+                              name.isNotEmpty ? name : AppConstants.appName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: textBold.copyWith(
+                                fontSize: Dimensions.fontSizeSmall + 1,
+                                color: Theme.of(context).textTheme.bodyLarge?.color,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+              actions: [
+                IconButton(
+                  onPressed: () => RouterHelper.getWishListRoute(action: RouteAction.push),
+                  icon: Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: AppPalette.tint(context),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.favorite_border_rounded,
+                      size: 20,
+                      color: Theme.of(context).primaryColor,
+                    ),
+                  ),
+                ),
+                Consumer<NotificationController>(
+                  builder: (context, notificationController, _) {
+                    final int unreadCount = notificationController.notificationModel?.notification?.length ?? 0;
+                    return IconButton(
+                      onPressed: () => RouterHelper.getNotificationRoute(action: RouteAction.push),
+                      icon: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              color: AppPalette.tint(context),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              Icons.notifications_none_rounded,
+                              size: 21,
+                              color: Theme.of(context).primaryColor,
+                            ),
+                          ),
+                          if (unreadCount > 0)
+                            PositionedDirectional(
+                              top: -2,
+                              end: -2,
+                              child: Container(
+                                padding: const EdgeInsets.all(3),
+                                decoration: const BoxDecoration(
+                                  color: AppPalette.secondary,
+                                  shape: BoxShape.circle,
+                                ),
+                                constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  '$unreadCount',
+                                  style: textBold.copyWith(color: Colors.white, fontSize: 9, height: 1),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(width: 8),
+              ],
+            ),
+
+            SliverToBoxAdapter(child: Provider.of<SplashController>(context, listen: false).configModel!.announcement!.status == '1'?
+            Consumer<SplashController>(
+              builder: (context, announcement, _){
+                return (announcement.configModel!.announcement!.announcement != null && announcement.onOff)?
+                AnnouncementWidget(announcement: announcement.configModel!.announcement):const SizedBox();
+              },):const SizedBox(),),
+
+
+            SliverPersistentHeader(pinned: true, delegate: SliverDelegate(
+              child: InkWell(
+                onTap: ()=> RouterHelper.getSearchRoute(action: RouteAction.push),
+                child: const Hero(tag: 'search', child: Material(child: SearchHomePageWidget())),
+              ),
+            )),
+
+            // Individual lazy slivers instead of one giant SliverToBoxAdapter(Column)
+            // so off-screen sections aren't built eagerly on frame 1.
+            const SliverToBoxAdapter(child: FashionBannersWidget()),
+            const SliverToBoxAdapter(child: SizedBox(height: Dimensions.paddingSizeDefault)),
+            const SliverToBoxAdapter(child: CategoryListWidget(isHomePage: true)),
+
+            if (!singleVendor)
+              SliverToBoxAdapter(
+                child: Consumer<ShopController>(
+                  builder: (context, shopProvider, _) {
+                    final bool isLoading = shopProvider.allSellerModel == null &&
+                        shopProvider.topSellerModel == null;
+                    if (!isLoading && shopProvider.homeSellers.isEmpty) {
+                      return const SizedBox.shrink();
+                    }
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SizedBox(height: Dimensions.paddingSizeDefault),
+                        TitleRowWidget(
+                          title: getTranslated('factories_and_stores', context),
+                          onTap: () => RouterHelper.getAllTopSellerRoute(
+                            action: RouteAction.push,
+                            title: 'all_stores',
+                          ),
+                        ),
+                        const SizedBox(height: Dimensions.paddingSizeSmall),
+                        SizedBox(
+                          height: ResponsiveHelper.isTab(context) ? 210 : 196,
+                          child: const TopSellerWidget(),
+                        ),
+                        const SizedBox(height: Dimensions.paddingSizeDefault),
+                      ],
+                    );
+                  },
+                ),
+              ),
+
+            const SliverToBoxAdapter(child: HomeBrandsSection()),
+            const SliverToBoxAdapter(child: SizedBox(height: Dimensions.paddingSizeSmall)),
+
+            SliverToBoxAdapter(
+              child: Consumer<FlashDealController>(
+                builder: (context, megaDeal, child) {
+                  return megaDeal.flashDeal != null
+                      ? megaDeal.flashDealList.isNotEmpty
+                          ? Column(children: [
+                              Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: Dimensions.homePagePadding),
+                                child: TitleRowWidget(
+                                  title: getTranslated('flash_deal', context),
+                                  eventDuration: megaDeal.flashDeal != null ? megaDeal.duration : null,
+                                  onTap: () {
+                                    RouterHelper.getFlashDealScreenViewRoute();
+                                  },
+                                  isFlash: true,
+                                ),
+                              ),
+                              const SizedBox(height: Dimensions.paddingSizeSmall),
+                              Text(
+                                getTranslated('flash_sale_fore_any_item', context) ?? '',
+                                style: textRegular.copyWith(
+                                  color: AppPalette.brandInk(context),
+                                  fontSize: Dimensions.fontSizeDefault,
+                                ),
+                              ),
+                              const SizedBox(height: Dimensions.paddingSizeSmall),
+                              const FlashDealsListWidget(),
+                            ])
+                          : const SizedBox.shrink()
+                      : const FlashDealShimmer();
+                },
+              ),
+            ),
+
+            SliverToBoxAdapter(
+              child: Consumer<FeaturedDealController>(
+                builder: (context, featuredDealProvider, child) {
+                  return featuredDealProvider.featuredDealProductList != null
+                      ? featuredDealProvider.featuredDealProductList!.isNotEmpty
+                          ? Stack(
+                              children: [
+                                Container(
+                                  width: MediaQuery.of(context).size.width,
+                                  height: 150,
+                                  color: Provider.of<ThemeController>(context, listen: false).darkTheme
+                                      ? Theme.of(context).primaryColor.withValues(alpha: 0.20)
+                                      : Theme.of(context).primaryColor.withValues(alpha: 0.125),
+                                ),
+                                Column(children: [
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeDefault),
+                                    child: TitleRowWidget(
+                                      title: '${getTranslated('featured_deals', context)}',
+                                      onTap: () {
+                                        RouterHelper.getFeaturedDealScreenViewRoute();
+                                      },
+                                    ),
+                                  ),
+                                  const FeaturedDealsListWidget(),
+                                ]),
+                              ],
+                            )
+                          : const SizedBox.shrink()
+                      : const FindWhatYouNeedShimmer();
+                },
+              ),
+            ),
+            const SliverToBoxAdapter(child: SizedBox(height: Dimensions.paddingSizeDefault)),
+            const SliverToBoxAdapter(child: ClearanceListWidget()),
+            const SliverToBoxAdapter(child: SizedBox(height: Dimensions.paddingSizeDefault)),
+
+            SliverToBoxAdapter(
+              child: Consumer<BannerController>(
+                builder: (context, bannerProvider, child) {
+                  return bannerProvider.promoBannerMiddleTop != null
+                      ? Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
+                          child: SingleBannersWidget(
+                            bannerModel: bannerProvider.promoBannerMiddleTop,
+                            height: MediaQuery.of(context).size.width / 3,
+                          ),
+                        )
+                      : const SizedBox();
+                },
+              ),
+            ),
+            const SliverToBoxAdapter(child: SizedBox(height: Dimensions.paddingSizeDefault)),
+            const SliverToBoxAdapter(child: FeaturedProductWidget()),
+            const SliverToBoxAdapter(child: SizedBox(height: Dimensions.paddingSizeDefault)),
+
+            SliverToBoxAdapter(
+              child: Consumer<BannerController>(builder: (context, bannerProvider, child) {
+                return bannerProvider.promoBannerLeft != null
+                    ? Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: Dimensions.paddingSizeDefault,
+                            vertical: Dimensions.paddingSizeDefault),
+                        child: SingleBannersWidget(
+                            bannerModel: bannerProvider.promoBannerLeft,
+                            height: MediaQuery.of(context).size.width * .90),
+                      )
+                    : const SizedBox();
+              }),
+            ),
+
+            const SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.only(bottom: Dimensions.homePagePadding),
+                child: RecommendedProductWidget(fromAsterTheme: true),
+              ),
+            ),
+
+            const SliverToBoxAdapter(child: LatestProductListWidget()),
+            const SliverToBoxAdapter(child: SizedBox(height: Dimensions.paddingSizeDefault)),
+
+            SliverToBoxAdapter(
+              child: Consumer<BannerController>(builder: (context, bannerProvider, child) {
+                return bannerProvider.promoBannerMiddleBottom != null
+                    ? Padding(
+                        padding: const EdgeInsets.only(
+                            bottom: Dimensions.paddingSizeExtraLarge,
+                            left: Dimensions.homePagePadding,
+                            right: Dimensions.paddingSizeSmall),
+                        child: SingleBannersWidget(
+                            bannerModel: bannerProvider.promoBannerMiddleBottom,
+                            height: MediaQuery.of(context).size.width / 3))
+                    : const SizedBox();
+              }),
+            ),
+
+            SliverToBoxAdapter(
+              child: Consumer<ProductController>(
+                builder: (context, demandProvider, _) {
+                  return demandProvider.mostDemandedProductModel != null
+                      ? InkWell(
+                          onTap: () => RouterHelper.getProductDetailsRoute(
+                              action: RouteAction.push,
+                              productId: demandProvider.mostDemandedProductModel!.id,
+                              slug: demandProvider.mostDemandedProductModel!.slug),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
+                            child: Column(children: [
+                              Text(
+                                getTranslated('most_demanded_product', context)!,
+                                style: robotoBold.copyWith(
+                                    fontSize: Dimensions.fontSizeLarge,
+                                    color: Theme.of(context).textTheme.bodyLarge?.color),
+                              ),
+                              const SizedBox(height: Dimensions.paddingSizeSmall),
+                              const MostDemandedProductView(),
+                              const SizedBox(height: Dimensions.paddingSizeDefault),
+                            ]),
+                          ))
+                      : const SizedBox();
+                },
+              ),
+            ),
+
+            if (Provider.of<AuthController>(Get.context!, listen: false).isLoggedIn())
+              SliverToBoxAdapter(
+                child: Consumer<SellerProductController>(
+                  builder: (context, shopAgainProvider, _) {
+                    return shopAgainProvider.shopAgainFromRecentStoreList.isNotEmpty
+                        ? Column(children: [
+                            TitleRowWidget(
+                              title: getTranslated('shop_again_from_recent_store', context),
+                              onTap: () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                      builder: (_) => const ShopAgainFromRecentStoreListWidget())),
+                            ),
+                            const SizedBox(height: Dimensions.paddingSizeSmall),
+                            const SizedBox(height: 160, child: ShopAgainFromYourRecentStore()),
+                            const SizedBox(height: Dimensions.paddingSizeDefault),
+                          ])
+                        : const SizedBox();
+                  },
+                ),
+              ),
+
+            SliverToBoxAdapter(
+              child: Consumer<BannerController>(builder: (context, bannerProvider, child) {
+                return bannerProvider.promoBannerRight != null
+                    ? Padding(
+                        padding: const EdgeInsets.only(
+                            bottom: Dimensions.homePagePadding,
+                            left: Dimensions.bannerPadding,
+                            right: Dimensions.bannerPadding),
+                        child: SingleBannersWidget(
+                            bannerModel: bannerProvider.promoBannerRight,
+                            height: MediaQuery.of(context).size.width * 1.5))
+                    : const SizedBox();
+              }),
+            ),
+
+            SliverToBoxAdapter(
+              child: Consumer<BannerController>(builder: (context, bannerProvider, child) {
+                return bannerProvider.promoBannerBottom != null
+                    ? Padding(
+                        padding: const EdgeInsets.only(bottom: Dimensions.homePagePadding),
+                        child: SingleBannersWidget(
+                            noRadius: true,
+                            bannerModel: bannerProvider.promoBannerBottom,
+                            height: MediaQuery.of(context).size.width / 10))
+                    : const SizedBox();
+              }),
+            ),
+
+            SliverPersistentHeader(pinned: true, delegate: SliverDelegate(
+              height: 96,
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: _AllProductTypeTabWidget(productTypeList: productTypeList),
+              ),
+            )),
+
+            HomeProductListWidget(scrollController: _scrollController),
+          ],
+        ),
+      )),
+    );
+  }
+}
+
+class _AllProductTypeTabWidget extends StatelessWidget {
+  const _AllProductTypeTabWidget({
+    required this.productTypeList,
+  });
+
+  final List<ProductType> productTypeList;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(color: Theme.of(context).primaryColor.withValues(alpha:.125)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Padding(
+          padding: const EdgeInsets.only(top: Dimensions.homePagePadding, bottom: Dimensions.paddingSizeSmall),
+          child: TitleRowWidget(title : getTranslated('all_products', context)!),
+        ),
+
+        Selector<ProductController, ProductType>(
+          selector: (_, productController)=> productController.productType,
+          builder: (context, productType, _) {
+            final ProductController productController = Provider.of<ProductController>(context, listen: false);
+
+            return Padding(
+              padding: const EdgeInsets.only(bottom : Dimensions.paddingSizeSmall),
+              child: SizedBox(height: 35, child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: productTypeList.length,
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
+                  separatorBuilder: (_, index) => const SizedBox(width: Dimensions.paddingSizeDefault),
+                  itemBuilder: (context, index){
+                    return InkWell(
+                        onTap: ()=> productController.onChangeSelectedProductType(productTypeList[index]),
+                        child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: Dimensions.paddingSizeExtraSmall,
+                              horizontal: Dimensions.paddingSizeDefault,
+                            ),
+
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
+                              color: Theme.of(context).cardColor,
+                              border: Border.all(
+                                width: 1, color: productTypeList[index] == productType
+                                  ? Theme.of(context).primaryColor.withValues(alpha:.5)
+                                  : Theme.of(context).cardColor,
+                              ),
+                            ),
+                            child: Center(child: Text(_getFilterTypeTitle(productTypeList[index], context), style: textMedium.copyWith(
+                              color: productTypeList[index] == productType
+                                  ? Theme.of(context).primaryColor
+                                  : Theme.of(context).hintColor,
+                            ))))
+                    );
+                  }),
+              ),
+            );
+          },
+        ),
+
+      ]),
+    );
+  }
+
+  String _getFilterTypeTitle(ProductType type, BuildContext context) {
+    switch (type) {
+      case ProductType.newArrival:
+        return getTranslated('new_arrival',context)!;
+      case ProductType.topProduct:
+        return getTranslated('top_product',context)!;
+      case ProductType.bestSelling:
+        return getTranslated('best_selling',context)!;
+      case ProductType.discountedProduct:
+        return getTranslated('discounted_product',context)!;
+
+      default: return getTranslated('new_arrival',context)!;
+
+    }
+  }
+
+}
+
+class SliverDelegate extends SliverPersistentHeaderDelegate {
+  Widget child;
+  double height;
+  SliverDelegate({required this.child, this.height = 70});
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
+    return child;
+  }
+
+  @override
+  double get maxExtent => height;
+
+  @override
+  double get minExtent => height;
+
+  @override
+  bool shouldRebuild(SliverDelegate oldDelegate) {
+    return oldDelegate.maxExtent != height || oldDelegate.minExtent != height || child != oldDelegate.child;
+  }
+}
