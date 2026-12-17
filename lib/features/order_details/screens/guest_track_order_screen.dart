@@ -83,21 +83,22 @@ class _GuestTrackOrderScreenState extends State<GuestTrackOrderScreen> {
                   buttonText: '${getTranslated('track_order', context)}',
                   onTap: () async {
                     FocusManager.instance.primaryFocus?.unfocus();
-                    String orderId = orderIdController.text.trim();
+                    String orderId = orderIdController.text.trim().replaceFirst('#', '');
                     String phone = phoneNumberController.text.trim();
 
                     if (formKey.currentState?.validate() ?? false) {
                       await orderTrackingProvider
                           .trackOrder(
-                              orderId: orderId.toString(),
+                              orderId: orderId,
                               phoneNumber: phone,
                               isUpdate: true)
                           .then((value) {
                         if (value.response?.statusCode == 200) {
-                          if (context.mounted) {
+                          final int? parsedOrderId = int.tryParse(orderId);
+                          if (context.mounted && parsedOrderId != null) {
                             RouterHelper.getOrderDetailsScreenRoute(
                               action: RouteAction.push,
-                              orderId: int.parse(orderIdController.text.trim()),
+                              orderId: parsedOrderId,
                               phone: phone,
                             );
                           }

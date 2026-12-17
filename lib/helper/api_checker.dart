@@ -24,7 +24,10 @@ class ApiChecker {
 
     if (apiResponse.response?.statusCode == 401 ||
         apiResponse.error == "Failed to load data - status code: 401") {
-      Provider.of<AuthController>(context, listen: false).clearSharedData();
+      final authController = Provider.of<AuthController>(context, listen: false);
+      if (authController.isLoggedIn()) {
+        authController.clearSharedData();
+      }
     } else if (apiResponse.response?.statusCode == 500) {
       showCustomSnackBar(getTranslated('internal_server_error', context), context);
     } else if (apiResponse.response?.statusCode == 503) {

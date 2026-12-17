@@ -8,6 +8,7 @@ import 'package:kk_thotix_norvex_lunaro/features/shop/controllers/shop_controlle
 import 'package:kk_thotix_norvex_lunaro/features/brand/controllers/brand_controller.dart';
 import 'package:kk_thotix_norvex_lunaro/features/category/controllers/category_controller.dart';
 import 'package:kk_thotix_norvex_lunaro/helper/data_sync_helper.dart';
+import 'package:kk_thotix_norvex_lunaro/utill/app_constants.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:kk_thotix_norvex_lunaro/helper/route_healper.dart';
@@ -105,7 +106,25 @@ class BannerController extends ChangeNotifier {
   void clickBannerRedirect(BuildContext context, int? id, Product? product,  String? type, {String? url}) {
 
     if(type == 'custom' && url != null && url.isNotEmpty) {
-      launchUrl(Uri.parse(url),mode: LaunchMode.externalApplication);
+      final Uri? parsed = Uri.tryParse(url.trim());
+      if (parsed == null) return;
+      final Uri? baseUri = Uri.tryParse(AppConstants.baseUrl);
+      final String normalizedPath = parsed.path.toLowerCase().replaceAll(RegExp(r'/+$'), '');
+      final bool isOwnHost = baseUri != null &&
+          parsed.host.toLowerCase() == baseUri.host.toLowerCase();
+      if (isOwnHost &&
+          (normalizedPath == '/vendors' ||
+              normalizedPath == '/sellers' ||
+              normalizedPath == '/shops')) {
+        RouterHelper.getAllTopSellerRoute(
+          action: RouteAction.push,
+          title: 'all_stores',
+        );
+        return;
+      }
+      if (parsed.scheme == 'https' || parsed.scheme == 'http') {
+        launchUrl(parsed, mode: LaunchMode.externalApplication);
+      }
     } else if(type == 'category') {
       final categories = Provider.of<CategoryController>(context, listen: false).categoryList;
       final cIndex = categories.indexWhere((element) => element.id == id);

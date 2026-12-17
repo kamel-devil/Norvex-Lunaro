@@ -22,7 +22,6 @@ import 'package:kk_thotix_norvex_lunaro/helper/country_code_helper.dart';
 import 'package:kk_thotix_norvex_lunaro/helper/route_healper.dart';
 import 'package:kk_thotix_norvex_lunaro/helper/velidate_check.dart';
 import 'package:kk_thotix_norvex_lunaro/localization/language_constrants.dart';
-import 'package:kk_thotix_norvex_lunaro/main.dart';
 import 'package:kk_thotix_norvex_lunaro/utill/custom_themes.dart';
 import 'package:kk_thotix_norvex_lunaro/utill/dimensions.dart';
 import 'package:kk_thotix_norvex_lunaro/utill/images.dart';
@@ -802,38 +801,31 @@ class _AddNewAddressScreenState extends State<AddNewAddressScreen> {
     if (permission == LocationPermission.denied) {
       showDialog(
         context: context,
-        builder: (dialogContext) => InkWell(
+        builder: (dialogContext) => SuccessDialog(
+          icon: Icons.location_on_outlined,
+          title: '',
+          description: getTranslated('you_denied', dialogContext) ?? '',
           onTap: () async {
             Navigator.pop(dialogContext);
-            await Geolocator.requestPermission();
-            if (Get.context != null) {
-              _checkPermission(callback, Get.context!);
+            final retryPermission = await Geolocator.requestPermission();
+            if (retryPermission == LocationPermission.whileInUse ||
+                retryPermission == LocationPermission.always) {
+              callback();
             }
           },
-          child: AlertDialog(
-            content: SuccessDialog(
-              icon: Icons.location_on_outlined,
-              title: '',
-              description: getTranslated('you_denied', Get.context!),
-            ),
-          ),
         ),
       );
     } else if (permission == LocationPermission.deniedForever) {
       showDialog(
         context: context,
-        builder: (dialogContext) => InkWell(
+        builder: (dialogContext) => SuccessDialog(
+          icon: Icons.location_on_outlined,
+          title: '',
+          description: getTranslated('you_denied', dialogContext) ?? '',
           onTap: () async {
             Navigator.pop(dialogContext);
             await Geolocator.openAppSettings();
           },
-          child: AlertDialog(
-            content: SuccessDialog(
-              icon: Icons.location_on_outlined,
-              title: '',
-              description: getTranslated('you_denied', Get.context!),
-            ),
-          ),
         ),
       );
     }
