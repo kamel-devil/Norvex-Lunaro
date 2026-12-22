@@ -9,6 +9,7 @@ import 'package:kk_thotix_norvex_lunaro/features/auth/controllers/auth_controlle
 import 'package:kk_thotix_norvex_lunaro/features/cart/domain/models/cart_model.dart';
 import 'package:kk_thotix_norvex_lunaro/features/product/domain/models/product_model.dart';
 import 'package:kk_thotix_norvex_lunaro/features/product_details/widgets/color_selection_widget.dart';
+import 'package:kk_thotix_norvex_lunaro/features/size_finder/widgets/smart_size_finder_sheet.dart';
 import 'package:kk_thotix_norvex_lunaro/features/product_details/controllers/product_details_controller.dart';
 import 'package:kk_thotix_norvex_lunaro/features/product_details/domain/models/product_details_model.dart';
 import 'package:kk_thotix_norvex_lunaro/features/product_details/widgets/min_order_quanty_widget.dart';
@@ -426,7 +427,50 @@ class CartBottomSheetWidgetState extends State<CartBottomSheetWidget> {
       
                       (widget.product!.colors != null && widget.product!.colors!.isNotEmpty) ?
                       const SizedBox(height: Dimensions.paddingSizeSmall) : const SizedBox(),
-      
+
+                      if (widget.product?.hasSizeGuide == true && widget.product?.id != null)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            Dimensions.homePagePadding,
+                            0,
+                            Dimensions.homePagePadding,
+                            Dimensions.paddingSizeSmall,
+                          ),
+                          child: Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: OutlinedButton.icon(
+                              onPressed: () => SmartSizeFinderSheet.show(
+                                context,
+                                productId: widget.product!.id!,
+                                onSelectSize: (String recommendedSize) {
+                                  final normTarget = recommendedSize.trim().toLowerCase().replaceAll(' ', '');
+                                  final choices = widget.product?.choiceOptions ?? [];
+                                  for (int ci = 0; ci < choices.length; ci++) {
+                                    final opts = choices[ci].options ?? [];
+                                    for (int oi = 0; oi < opts.length; oi++) {
+                                      if (opts[oi].trim().toLowerCase().replaceAll(' ', '') == normTarget) {
+                                        productDetailsController.setCartVariationIndex(
+                                          widget.product?.minimumOrderQty ?? 1,
+                                          ci,
+                                          oi,
+                                          context,
+                                        );
+                                        return;
+                                      }
+                                    }
+                                  }
+                                },
+                              ),
+                              icon: const Icon(Icons.straighten_rounded, size: 18),
+                              label: const Text('اعرف مقاسك المناسب (CN / EU / INT)'),
+                              style: OutlinedButton.styleFrom(
+                                visualDensity: VisualDensity.compact,
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                              ),
+                            ),
+                          ),
+                        ),
+
                       // Variation
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: Dimensions.homePagePadding),

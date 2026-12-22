@@ -167,6 +167,12 @@ class AppConstants {
   static const String submitDeliveryManReview =
       '/api/v1/customer/order/deliveryman-review/update?order_id=';
   static const String mergeGuestCart = '/api/v1/cart/get-merge-guest-cart';
+  static const String sizingMetaUri = '/api/v1/sizing/meta';
+  static const String sizingProductUri = '/api/v1/sizing/product/';
+  static const String sizingRecommendUri = '/api/v1/sizing/recommend/';
+  static const String sizingFilterProductsUri = '/api/v1/sizing/filter-products';
+  static const String sizingFeedbackUri = '/api/v1/sizing/feedback';
+  static const String customerBodyProfilesUri = '/api/v1/customer/body-profiles';
 
   //address
   static const String updateAddressUri = '/api/v1/customer/address/update';

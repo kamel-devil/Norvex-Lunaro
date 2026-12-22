@@ -6,6 +6,7 @@ import 'package:kk_thotix_norvex_lunaro/features/more/widgets/more_horizontal_se
 import 'package:kk_thotix_norvex_lunaro/features/more/widgets/profile_info_section_widget.dart';
 import 'package:kk_thotix_norvex_lunaro/features/more/widgets/title_button_widget.dart';
 import 'package:kk_thotix_norvex_lunaro/features/profile/controllers/profile_contrroller.dart';
+import 'package:kk_thotix_norvex_lunaro/features/size_finder/screens/my_fit_products_screen.dart';
 import 'package:kk_thotix_norvex_lunaro/features/splash/controllers/splash_controller.dart';
 import 'package:kk_thotix_norvex_lunaro/features/splash/domain/models/business_pages_model.dart';
 import 'package:kk_thotix_norvex_lunaro/helper/route_healper.dart';
@@ -140,6 +141,15 @@ class _MoreScreenState extends State<MoreScreen> {
                     image: Images.category,
                     title: getTranslated('CATEGORY', context),
                     onTap: () => RouterHelper.getCategoryScreenRoute(action: RouteAction.push),
+                  ),
+                  MenuButtonWidget(
+                    image: Images.category,
+                    icon: Icons.straighten_rounded,
+                    color: AppPalette.primary,
+                    title: 'مقاساتي — تسوق بمقاسك (ملابس)',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const MyFitProductsScreen()),
+                    ),
                   ),
                   MenuButtonWidget(
                     image: Images.restockIcon,

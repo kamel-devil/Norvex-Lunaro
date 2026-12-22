@@ -12,6 +12,7 @@ import 'package:kk_thotix_norvex_lunaro/features/category/controllers/category_c
 import 'package:kk_thotix_norvex_lunaro/features/search_product/controllers/search_product_controller.dart';
 import 'package:kk_thotix_norvex_lunaro/features/search_product/widgets/partial_matched_widget.dart';
 import 'package:kk_thotix_norvex_lunaro/features/search_product/widgets/search_product_widget.dart';
+import 'package:kk_thotix_norvex_lunaro/features/size_finder/screens/my_fit_products_screen.dart';
 import 'package:kk_thotix_norvex_lunaro/features/splash/controllers/splash_controller.dart';
 import 'package:kk_thotix_norvex_lunaro/localization/language_constrants.dart';
 import 'package:kk_thotix_norvex_lunaro/utill/custom_themes.dart';
@@ -76,6 +77,42 @@ class _SearchScreenState extends State<SearchScreen> {
                     padding:
                         const EdgeInsets.only(top: Dimensions.paddingSizeSmall),
                     child: const SearchSuggestion()),
+
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const MyFitProductsScreen()),
+                    ),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).primaryColor.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: Theme.of(context).primaryColor.withValues(alpha: 0.25),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.straighten_rounded, color: Theme.of(context).primaryColor, size: 20),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'تسوق بمقاسك (للملابس والأحذية فقط — My Fit)',
+                              style: textBold.copyWith(
+                                fontSize: Dimensions.fontSizeSmall + 1,
+                                color: Theme.of(context).primaryColor,
+                              ),
+                            ),
+                          ),
+                          Icon(Icons.arrow_forward_ios_rounded, size: 14, color: Theme.of(context).primaryColor),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
 
                 //const SizedBox(height: Dimensions.paddingSizeDefault),
 

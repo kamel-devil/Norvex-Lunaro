@@ -70,6 +70,7 @@ class ProductDetailsModel {
   List<String?>? restockRequestedList;
   int? isRestockRequested;
   ClearanceSale? clearanceSale;
+  bool? hasSizeGuide;
 
   ProductDetailsModel(
       {int? id,
@@ -137,7 +138,8 @@ class ProductDetailsModel {
       List<String?>? publishingHouse,
       this.restockRequestedList,
       this.isRestockRequested,
-      this.clearanceSale}) {
+      this.clearanceSale,
+      this.hasSizeGuide}) {
     if (id != null) {
       _id = id;
     }
@@ -580,6 +582,7 @@ class ProductDetailsModel {
     clearanceSale = json['clearance_sale'] != null
         ? ClearanceSale.fromJson(json['clearance_sale'])
         : null;
+    hasSizeGuide = json['has_size_guide'] == true || json['has_size_guide'] == 1;
   }
 }
 

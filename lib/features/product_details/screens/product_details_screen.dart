@@ -10,6 +10,7 @@ import 'package:kk_thotix_norvex_lunaro/features/product_details/widgets/bottom_
 import 'package:kk_thotix_norvex_lunaro/features/product_details/widgets/product_image_widget.dart';
 import 'package:kk_thotix_norvex_lunaro/features/product_details/widgets/product_specification_widget.dart';
 import 'package:kk_thotix_norvex_lunaro/features/product_details/widgets/product_title_widget.dart';
+import 'package:kk_thotix_norvex_lunaro/features/size_finder/widgets/smart_size_finder_sheet.dart';
 import 'package:kk_thotix_norvex_lunaro/features/product_details/widgets/promise_widget.dart';
 import 'package:kk_thotix_norvex_lunaro/features/product_details/widgets/related_product_widget.dart';
 import 'package:kk_thotix_norvex_lunaro/features/product_details/widgets/review_and_specification_widget.dart';
@@ -214,6 +215,59 @@ class _ProductDetailsState extends State<ProductDetails> {
                       productModel: details.productDetailsModel,
                       averageRatting: details.productDetailsModel?.averageReview ?? "0",
                     ),
+
+                    if (details.productDetailsModel?.hasSizeGuide == true && details.productDetailsModel?.id != null)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: Dimensions.homePagePadding,
+                          vertical: Dimensions.paddingSizeExtraSmall,
+                        ),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(14),
+                          onTap: () => SmartSizeFinderSheet.show(
+                            context,
+                            productId: details.productDetailsModel!.id!,
+                          ),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).primaryColor.withValues(alpha: 0.08),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: Theme.of(context).primaryColor.withValues(alpha: 0.3),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(Icons.straighten_rounded, color: Theme.of(context).primaryColor, size: 20),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'اعرف مقاسك المناسب + جدول المقاسات',
+                                        style: textBold.copyWith(
+                                          fontSize: Dimensions.fontSizeDefault,
+                                          color: Theme.of(context).primaryColor,
+                                        ),
+                                      ),
+                                      Text(
+                                        'أدخل طولك ووزنك أو قياساتك لمعرفة مقاسك بدقة (CN / EU / INT)',
+                                        style: textRegular.copyWith(
+                                          fontSize: Dimensions.fontSizeSmall,
+                                          color: Theme.of(context).hintColor,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Icon(Icons.auto_awesome_rounded, color: Theme.of(context).primaryColor, size: 18),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
 
                     (details.productDetailsModel?.productType == 'digital' && (_publishingHouse.isNotEmpty || _authors.isNotEmpty)) ?
                     Padding(
