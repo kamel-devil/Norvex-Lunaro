@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kk_thotix_norvex_lunaro/common/basewidget/show_custom_snakbar_widget.dart';
 import 'package:kk_thotix_norvex_lunaro/features/auth/controllers/auth_controller.dart';
 import 'package:kk_thotix_norvex_lunaro/features/size_finder/controllers/size_finder_controller.dart';
 import 'package:kk_thotix_norvex_lunaro/features/size_finder/domain/models/size_finder_models.dart';
@@ -53,6 +54,7 @@ class _SmartSizeFinderSheetState extends State<SmartSizeFinderSheet> with Single
   String _fitPreference = 'regular';
   bool _showExactFields = false;
   bool _saveProfile = true;
+  bool _isVoting = false;
 
   String _tr(String key, [Map<String, String>? vars]) {
     var out = getTranslated(key, context) ?? key;
@@ -74,12 +76,15 @@ class _SmartSizeFinderSheetState extends State<SmartSizeFinderSheet> with Single
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
       final ctrl = Provider.of<SizeFinderController>(context, listen: false);
       final isLoggedIn = Provider.of<AuthController>(context, listen: false).isLoggedIn();
       await ctrl.syncProfileFromServerIfLoggedIn(isLoggedIn);
+      if (!mounted) return;
       _prefillFromSaved(ctrl);
       await ctrl.fetchProductSizeGuide(widget.productId);
-      if (mounted && ctrl.currentGuide != null && ctrl.savedProfile == null) {
+      if (!mounted) return;
+      if (ctrl.currentGuide != null && ctrl.savedProfile == null) {
         final g = ctrl.currentGuide!.gender;
         setState(() {
           _gender = g == 'women' ? 'female' : (g == 'kids' ? 'kids' : 'male');
@@ -89,6 +94,7 @@ class _SmartSizeFinderSheetState extends State<SmartSizeFinderSheet> with Single
   }
 
   void _prefillFromSaved(SizeFinderController ctrl) {
+    if (!mounted) return;
     final p = ctrl.savedProfile;
     if (p == null) return;
     final imp = ctrl.useInches;
@@ -105,6 +111,31 @@ class _SmartSizeFinderSheetState extends State<SmartSizeFinderSheet> with Single
       _inseamCtrl.text = p.inseamCm != null ? (imp ? SizingUnitConverter.cmToInch(p.inseamCm!) : p.inseamCm!).toString() : '';
       _footCtrl.text = p.footLengthMm != null ? p.footLengthMm!.round().toString() : '';
     });
+  }
+
+  /// Seamlessly converts all active text-field numeric values when toggling cm ↔ in
+  /// so inputs never send invalid out-of-range measurements (prevents 422 & profile corruption).
+  void _toggleUnits(SizeFinderController ctrl, bool targetInches) {
+    if (ctrl.useInches == targetInches) return;
+
+    void convertLength(TextEditingController c) {
+      final v = double.tryParse(c.text.trim());
+      if (v == null) return;
+      final converted = targetInches ? SizingUnitConverter.cmToInch(v) : SizingUnitConverter.inchToCm(v);
+      c.text = converted.toString();
+    }
+
+    for (final c in [_heightCtrl, _chestCtrl, _waistCtrl, _hipCtrl, _shoulderCtrl, _inseamCtrl]) {
+      convertLength(c);
+    }
+
+    final wt = double.tryParse(_weightCtrl.text.trim());
+    if (wt != null) {
+      final converted = targetInches ? SizingUnitConverter.kgToLbs(wt) : SizingUnitConverter.lbsToKg(wt);
+      _weightCtrl.text = converted.toString();
+    }
+
+    ctrl.setUseInches(targetInches);
   }
 
   @override
@@ -136,6 +167,8 @@ class _SmartSizeFinderSheetState extends State<SmartSizeFinderSheet> with Single
   Future<void> _onCalculate(SizeFinderController ctrl) async {
     final imp = ctrl.useInches;
     final profile = BodyProfileModel(
+      id: ctrl.savedProfile?.id,
+      profileName: ctrl.savedProfile?.profileName ?? 'My Fit',
       gender: _gender,
       heightCm: _parseLength(_heightCtrl.text, imp),
       weightKg: _parseWeight(_weightCtrl.text, imp),
@@ -157,97 +190,118 @@ class _SmartSizeFinderSheetState extends State<SmartSizeFinderSheet> with Single
     );
   }
 
+  Future<void> _submitVote(SizeFinderController ctrl, int rating) async {
+    if (_isVoting) return;
+    setState(() => _isVoting = true);
+    final ok = await ctrl.submitFitVote(widget.productId, rating);
+    if (!mounted) return;
+    setState(() => _isVoting = false);
+    showCustomSnackBar(
+      ok ? _tr('sizing_vote_thanks') : _tr('vton_err_network'),
+      context,
+      isError: !ok,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return DraggableScrollableSheet(
-      initialChildSize: 0.85,
-      minChildSize: 0.55,
-      maxChildSize: 0.95,
-      builder: (_, scrollCtrl) {
-        return Container(
-          decoration: BoxDecoration(
-            color: theme.cardColor,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          ),
-          child: Consumer<SizeFinderController>(
-            builder: (context, ctrl, _) {
-              final guide = ctrl.currentGuide;
-              final isFootwear = guide?.garmentType == 'footwear';
+    final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
 
-              return Column(
-                children: [
-                  const SizedBox(height: 10),
-                  Container(
-                    width: 44,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: theme.hintColor.withValues(alpha: 0.3),
-                      borderRadius: BorderRadius.circular(10),
+    return Padding(
+      padding: EdgeInsets.only(bottom: keyboardInset),
+      child: DraggableScrollableSheet(
+        initialChildSize: 0.85,
+        minChildSize: 0.55,
+        maxChildSize: 0.95,
+        builder: (_, scrollCtrl) {
+          return Container(
+            decoration: BoxDecoration(
+              color: theme.cardColor,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            ),
+            child: Consumer<SizeFinderController>(
+              builder: (context, ctrl, _) {
+                final guide = ctrl.currentGuide;
+                final isFootwear = guide?.garmentType == 'footwear';
+
+                return Column(
+                  children: [
+                    const SizedBox(height: 10),
+                    Container(
+                      width: 44,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: theme.hintColor.withValues(alpha: 0.3),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
                     ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                    child: Row(
-                      children: [
-                        Icon(Icons.straighten_rounded, color: theme.primaryColor),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(_tr('sizing_modal_title'), style: textBold.copyWith(fontSize: Dimensions.fontSizeLarge)),
-                              if (guide != null)
-                                Text(
-                                  '${guide.garmentTypeLabel} • ${guide.fitCutLabel} • ${guide.stretchLabel}',
-                                  style: textRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: theme.hintColor),
-                                ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                      child: Row(
+                        children: [
+                          Icon(Icons.straighten_rounded, color: theme.primaryColor),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(_tr('sizing_modal_title'), style: textBold.copyWith(fontSize: Dimensions.fontSizeLarge)),
+                                if (guide != null)
+                                  Text(
+                                    '${guide.garmentTypeLabel} • ${guide.fitCutLabel} • ${guide.stretchLabel}',
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: textRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: theme.hintColor),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          SegmentedButton<bool>(
+                            style: const ButtonStyle(
+                              visualDensity: VisualDensity.compact,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            segments: [
+                              ButtonSegment<bool>(value: false, label: Text(_tr('sizing_cm'), style: const TextStyle(fontSize: 12))),
+                              ButtonSegment<bool>(value: true, label: Text(_tr('sizing_in'), style: const TextStyle(fontSize: 12))),
                             ],
+                            selected: {ctrl.useInches},
+                            onSelectionChanged: (s) => _toggleUnits(ctrl, s.first),
                           ),
-                        ),
-                        SegmentedButton<bool>(
-                          style: const ButtonStyle(
-                            visualDensity: VisualDensity.compact,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
-                          segments: [
-                            ButtonSegment<bool>(value: false, label: Text(_tr('sizing_cm'), style: const TextStyle(fontSize: 12))),
-                            ButtonSegment<bool>(value: true, label: Text(_tr('sizing_in'), style: const TextStyle(fontSize: 12))),
-                          ],
-                          selected: {ctrl.useInches},
-                          onSelectionChanged: (s) => ctrl.setUseInches(s.first),
-                        ),
+                        ],
+                      ),
+                    ),
+                    TabBar(
+                      controller: _tabController,
+                      labelColor: theme.primaryColor,
+                      indicatorColor: theme.primaryColor,
+                      tabs: [
+                        Tab(text: _tr('sizing_tab_calculator')),
+                        Tab(text: _tr('sizing_tab_chart')),
                       ],
                     ),
-                  ),
-                  TabBar(
-                    controller: _tabController,
-                    labelColor: theme.primaryColor,
-                    indicatorColor: theme.primaryColor,
-                    tabs: [
-                      Tab(text: _tr('sizing_tab_calculator')),
-                      Tab(text: _tr('sizing_tab_chart')),
-                    ],
-                  ),
-                  Expanded(
-                    child: ctrl.isGuideLoading
-                        ? const Center(child: CircularProgressIndicator())
-                        : (guide == null || !guide.hasSizeGuide)
-                            ? Center(child: Text(_tr('sizing_no_guide')))
-                            : TabBarView(
-                                controller: _tabController,
-                                children: [
-                                  _buildCalculatorTab(context, ctrl, guide, isFootwear, scrollCtrl),
-                                  _buildSizeChartTab(context, ctrl, guide, isFootwear),
-                                ],
-                              ),
-                  ),
-                ],
-              );
-            },
-          ),
-        );
-      },
+                    Expanded(
+                      child: ctrl.isGuideLoading
+                          ? const Center(child: CircularProgressIndicator())
+                          : (guide == null || !guide.hasSizeGuide)
+                              ? Center(child: Text(_tr('sizing_no_guide')))
+                              : TabBarView(
+                                  controller: _tabController,
+                                  children: [
+                                    _buildCalculatorTab(context, ctrl, guide, isFootwear, scrollCtrl),
+                                    _buildSizeChartTab(context, ctrl, guide, isFootwear),
+                                  ],
+                                ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          );
+        },
+      ),
     );
   }
 
@@ -259,21 +313,22 @@ class _SmartSizeFinderSheetState extends State<SmartSizeFinderSheet> with Single
     ScrollController scrollCtrl,
   ) {
     final theme = Theme.of(context);
-    final lenUnit = ctrl.useInches ? _tr('sizing_in') : _tr('sizing_cm');
-    final wtUnit = ctrl.useInches ? _tr('sizing_lb') : _tr('sizing_kg');
+    final imp = ctrl.useInches;
+    final lenUnit = imp ? _tr('sizing_in') : _tr('sizing_cm');
+    final wtUnit = imp ? _tr('sizing_lb') : _tr('sizing_kg');
     final rec = ctrl.currentRecommendation;
 
     return ListView(
       controller: scrollCtrl,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
       children: [
-        // Gender selector
-        Row(
+        // Gender selector (Wrap avoids 360dp clipping)
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
           children: [
             _choiceChip(_tr('sizing_men'), _gender == 'male', () => setState(() => _gender = 'male')),
-            const SizedBox(width: 8),
             _choiceChip(_tr('sizing_women'), _gender == 'female', () => setState(() => _gender = 'female')),
-            const SizedBox(width: 8),
             _choiceChip(_tr('sizing_kids'), _gender == 'kids', () => setState(() => _gender = 'kids')),
           ],
         ),
@@ -284,21 +339,21 @@ class _SmartSizeFinderSheetState extends State<SmartSizeFinderSheet> with Single
         ] else ...[
           Row(
             children: [
-              Expanded(child: _numField(_heightCtrl, '${_tr('sizing_height')} ($lenUnit)', ctrl.useInches ? '69' : '176')),
+              Expanded(child: _numField(_heightCtrl, '${_tr('sizing_height')} ($lenUnit)', imp ? '69' : '176')),
               const SizedBox(width: 10),
-              Expanded(child: _numField(_weightCtrl, '${_tr('sizing_weight')} ($wtUnit)', ctrl.useInches ? '168' : '76')),
+              Expanded(child: _numField(_weightCtrl, '${_tr('sizing_weight')} ($wtUnit)', imp ? '168' : '76')),
             ],
           ),
           const SizedBox(height: 12),
           Text(_tr('sizing_fit_pref'), style: textMedium.copyWith(fontSize: Dimensions.fontSizeSmall)),
           const SizedBox(height: 6),
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
             children: [
-              Expanded(child: _choiceChip(_tr('sizing_pref_tight'), _fitPreference == 'tight', () => setState(() => _fitPreference = 'tight'))),
-              const SizedBox(width: 6),
-              Expanded(child: _choiceChip(_tr('sizing_pref_regular'), _fitPreference == 'regular', () => setState(() => _fitPreference = 'regular'))),
-              const SizedBox(width: 6),
-              Expanded(child: _choiceChip(_tr('sizing_pref_loose'), _fitPreference == 'loose', () => setState(() => _fitPreference = 'loose'))),
+              _choiceChip(_tr('sizing_pref_tight'), _fitPreference == 'tight', () => setState(() => _fitPreference = 'tight')),
+              _choiceChip(_tr('sizing_pref_regular'), _fitPreference == 'regular', () => setState(() => _fitPreference = 'regular')),
+              _choiceChip(_tr('sizing_pref_loose'), _fitPreference == 'loose', () => setState(() => _fitPreference = 'loose')),
             ],
           ),
           const SizedBox(height: 10),
@@ -324,21 +379,21 @@ class _SmartSizeFinderSheetState extends State<SmartSizeFinderSheet> with Single
             const SizedBox(height: 8),
             Row(
               children: [
-                Expanded(child: _numField(_chestCtrl, '${_tr('sizing_chest')} ($lenUnit)', '98')),
+                Expanded(child: _numField(_chestCtrl, '${_tr('sizing_chest')} ($lenUnit)', imp ? '38.5' : '98')),
                 const SizedBox(width: 8),
-                Expanded(child: _numField(_waistCtrl, '${_tr('sizing_waist')} ($lenUnit)', '84')),
+                Expanded(child: _numField(_waistCtrl, '${_tr('sizing_waist')} ($lenUnit)', imp ? '33' : '84')),
               ],
             ),
             const SizedBox(height: 8),
             Row(
               children: [
-                Expanded(child: _numField(_hipCtrl, '${_tr('sizing_hip')} ($lenUnit)', '98')),
+                Expanded(child: _numField(_hipCtrl, '${_tr('sizing_hip')} ($lenUnit)', imp ? '38.5' : '98')),
                 const SizedBox(width: 8),
-                Expanded(child: _numField(_shoulderCtrl, '${_tr('sizing_shoulder')} ($lenUnit)', '45')),
+                Expanded(child: _numField(_shoulderCtrl, '${_tr('sizing_shoulder')} ($lenUnit)', imp ? '17.7' : '45')),
               ],
             ),
             const SizedBox(height: 8),
-            _numField(_inseamCtrl, '${_tr('sizing_inseam')} ($lenUnit)', '78'),
+            _numField(_inseamCtrl, '${_tr('sizing_inseam')} ($lenUnit)', imp ? '30.7' : '78'),
           ],
         ],
 
@@ -382,35 +437,36 @@ class _SmartSizeFinderSheetState extends State<SmartSizeFinderSheet> with Single
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
+                Text(_tr('sizing_recommended_title'), style: textRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: theme.hintColor)),
+                const SizedBox(height: 6),
+                // Overflow-safe Wrap for size + match badge + Select button on 360dp phones
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  alignment: WrapAlignment.spaceBetween,
                   children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(_tr('sizing_recommended_title'), style: textRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: theme.hintColor)),
-                          Row(
-                            children: [
-                              Text(
-                                rec.recommendedSize!,
-                                style: textBold.copyWith(fontSize: 26, color: theme.primaryColor),
-                              ),
-                              const SizedBox(width: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: Colors.green,
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Text(
-                                  _tr('sizing_match_pct', {'pct': '${rec.confidence}'}),
-                                  style: textBold.copyWith(color: Colors.white, fontSize: 12),
-                                ),
-                              ),
-                            ],
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          rec.recommendedSize!,
+                          style: textBold.copyWith(fontSize: 24, color: theme.primaryColor),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: Colors.green,
+                            borderRadius: BorderRadius.circular(20),
                           ),
-                        ],
-                      ),
+                          child: Text(
+                            _tr('sizing_match_pct', {'pct': '${rec.confidence}'}),
+                            style: textBold.copyWith(color: Colors.white, fontSize: 12),
+                          ),
+                        ),
+                      ],
                     ),
                     if (widget.onSelectSize != null)
                       ElevatedButton(
@@ -419,6 +475,7 @@ class _SmartSizeFinderSheetState extends State<SmartSizeFinderSheet> with Single
                           Navigator.of(context).pop();
                         },
                         style: ElevatedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         ),
                         child: Text(_tr('sizing_apply_btn')),
@@ -525,9 +582,18 @@ class _SmartSizeFinderSheetState extends State<SmartSizeFinderSheet> with Single
                   DataCell(Text(row.euEquivalent ?? '-')),
                   DataCell(Text(row.usEquivalent ?? '-')),
                   if (!isFootwear) ...[
-                    DataCell(Text(SizingUnitConverter.formatRange(row.chestMin, row.chestMax, useInches: imp))),
-                    DataCell(Text(SizingUnitConverter.formatRange(row.waistMin, row.waistMax, useInches: imp))),
-                    DataCell(Text(SizingUnitConverter.formatRange(row.hipMin, row.hipMax, useInches: imp))),
+                    DataCell(Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: Text(SizingUnitConverter.formatRange(row.chestMin, row.chestMax, useInches: imp)),
+                    )),
+                    DataCell(Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: Text(SizingUnitConverter.formatRange(row.waistMin, row.waistMax, useInches: imp)),
+                    )),
+                    DataCell(Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: Text(SizingUnitConverter.formatRange(row.hipMin, row.hipMax, useInches: imp)),
+                    )),
                   ] else
                     DataCell(Text(row.footLengthMm != null ? '${row.footLengthMm!.round()}' : '-')),
                   DataCell(Text(
@@ -554,8 +620,9 @@ class _SmartSizeFinderSheetState extends State<SmartSizeFinderSheet> with Single
                 style: textBold.copyWith(fontSize: 13),
               ),
               const SizedBox(height: 8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              Wrap(
+                spacing: 12,
+                runSpacing: 4,
                 children: [
                   Text('${_tr('sizing_vote_small')} ${guide.communityFit.runsSmallPct}%', style: textRegular.copyWith(fontSize: 12)),
                   Text('${_tr('sizing_vote_true')} ${guide.communityFit.trueToSizePct}%', style: textBold.copyWith(fontSize: 12, color: Colors.green)),
@@ -564,27 +631,24 @@ class _SmartSizeFinderSheetState extends State<SmartSizeFinderSheet> with Single
               ),
               if (Provider.of<AuthController>(context, listen: false).isLoggedIn()) ...[
                 const SizedBox(height: 10),
-                Row(
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
                   children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () => ctrl.submitFitVote(widget.productId, -1),
-                        child: Text(_tr('sizing_vote_small'), style: const TextStyle(fontSize: 12)),
-                      ),
+                    OutlinedButton(
+                      onPressed: _isVoting ? null : () => _submitVote(ctrl, -1),
+                      style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6)),
+                      child: Text(_tr('sizing_vote_small'), style: const TextStyle(fontSize: 12)),
                     ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () => ctrl.submitFitVote(widget.productId, 0),
-                        child: Text(_tr('sizing_vote_true'), style: const TextStyle(fontSize: 12)),
-                      ),
+                    OutlinedButton(
+                      onPressed: _isVoting ? null : () => _submitVote(ctrl, 0),
+                      style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6)),
+                      child: Text(_tr('sizing_vote_true'), style: const TextStyle(fontSize: 12)),
                     ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () => ctrl.submitFitVote(widget.productId, 1),
-                        child: Text(_tr('sizing_vote_large'), style: const TextStyle(fontSize: 12)),
-                      ),
+                    OutlinedButton(
+                      onPressed: _isVoting ? null : () => _submitVote(ctrl, 1),
+                      style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6)),
+                      child: Text(_tr('sizing_vote_large'), style: const TextStyle(fontSize: 12)),
                     ),
                   ],
                 ),
@@ -599,7 +663,7 @@ class _SmartSizeFinderSheetState extends State<SmartSizeFinderSheet> with Single
   Widget _choiceChip(String label, bool selected, VoidCallback onTap) {
     final theme = Theme.of(context);
     return ChoiceChip(
-      label: Text(label, style: TextStyle(fontSize: 11, color: selected ? Colors.white : null)),
+      label: Text(label, style: TextStyle(fontSize: 12, color: selected ? Colors.white : null)),
       selected: selected,
       selectedColor: theme.primaryColor,
       onSelected: (_) => onTap(),

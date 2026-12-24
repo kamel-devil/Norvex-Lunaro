@@ -825,7 +825,7 @@
     "request_restock": "طلب إعادة تخزين",
     "restock_requests": "طلبات إعادة التخزين",
     "restock_request": "طلب إعادة تخزين",
-    "product_not_found": "لم يتم العثور على المنتج",
+    "product_not_found": "المنتج غير موجود.",
     "this_product_has_been_restock": "تم إعادة تخزين هذا المنتج",
     "view_product": "عرض المنتج",
     "are_you_sure": "هل أنت متأكد؟",
@@ -1073,7 +1073,7 @@
     "vton_fit_tight": "محدّد على الجسم",
     "vton_fit_regular": "مظبوط ومثالي",
     "vton_fit_loose": "واسع ومريح",
-    "vton_save_photo_checkbox": "احتفظ بصورتي بشكل خاص لـ 24 ساعة لتجربة باقي القطع بضغطة زر",
+    "vton_save_photo_checkbox": "احتفظ بصورتي بشكل خاص لـ {hours} ساعة لتجربة باقي القطع بضغطة زر",
     "vton_start_tryon_btn": "اعرض الإطلالة عليّ الآن ✨",
     "vton_change_photo_btn": "اختيار صورة أخرى",
     "vton_processing_title": "نُجهّز إطلالتك الأنيقة الآن... ✨",
@@ -1242,5 +1242,7 @@
     "sizing_profile_not_found": "ملف القياسات غير موجود.",
     "sizing_profile_max_limit": "الحد الأقصى هو 10 ملفات قياسات لكل حساب.",
     "sizing_your_size_badge": "مقاسك: {size} ({pct}%)",
-    "sizing_example_prefix": "مثلاً"
+    "sizing_example_prefix": "مثلاً",
+    "please_login_first": "يرجى تسجيل الدخول أولاً.",
+    "vton_err_delete_failed": "تعذّر حذف الصورة من الخادم حالياً؛ يرجى التحقق من الاتصال والمحاولة مرة أخرى."
 }

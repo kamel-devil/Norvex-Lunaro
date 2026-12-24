@@ -64,6 +64,18 @@ class SizeFinderRepository {
     }
   }
 
+  Future<ApiResponseModel> updateBodyProfile(int id, Map<String, dynamic> payload) async {
+    try {
+      final response = await dioClient.put(
+        '${AppConstants.customerBodyProfilesUri}/$id',
+        data: payload,
+      );
+      return ApiResponseModel.withSuccess(response);
+    } catch (e) {
+      return ApiResponseModel.withError(ApiErrorHandler.getMessage(e));
+    }
+  }
+
   Future<ApiResponseModel> submitFitFeedback(int productId, int fitRating) async {
     try {
       final response = await dioClient.post(

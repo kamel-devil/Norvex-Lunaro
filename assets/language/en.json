@@ -821,7 +821,7 @@
     "request_restock": "Request Restock",
     "restock_requests": "Restock Requests",
     "restock_request": "Restock Request",
-    "product_not_found": "Product not found",
+    "product_not_found": "Product not found.",
     "this_product_has_been_restock": "This product has been restocked",
     "view_product": "View Product",
     "are_you_sure": "Are you sure?",
@@ -1073,7 +1073,7 @@
     "vton_fit_tight": "Tailored / Snug",
     "vton_fit_regular": "Classic / True Fit",
     "vton_fit_loose": "Relaxed / Loose",
-    "vton_save_photo_checkbox": "Save my photo privately for 24h to try more outfits in one tap",
+    "vton_save_photo_checkbox": "Save my photo privately for {hours}h to try more outfits in one tap",
     "vton_start_tryon_btn": "Preview My Look Now ✨",
     "vton_change_photo_btn": "Change Photo",
     "vton_processing_title": "Styling your look right now... ✨",
@@ -1242,5 +1242,7 @@
     "sizing_profile_not_found": "Size profile not found.",
     "sizing_profile_max_limit": "Maximum of 10 saved size profiles per account.",
     "sizing_your_size_badge": "Your Fit: {size} ({pct}%)",
-    "sizing_example_prefix": "e.g."
+    "sizing_example_prefix": "e.g.",
+    "please_login_first": "Please sign in first.",
+    "vton_err_delete_failed": "Could not delete your photo from the server right now; please check your connection and try again."
 }

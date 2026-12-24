@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:kk_thotix_norvex_lunaro/common/basewidget/custom_app_bar_widget.dart';
 import 'package:kk_thotix_norvex_lunaro/common/basewidget/custom_image_widget.dart';
+import 'package:kk_thotix_norvex_lunaro/common/basewidget/show_custom_snakbar_widget.dart';
 import 'package:kk_thotix_norvex_lunaro/features/auth/controllers/auth_controller.dart';
 import 'package:kk_thotix_norvex_lunaro/features/size_finder/controllers/size_finder_controller.dart';
 import 'package:kk_thotix_norvex_lunaro/features/size_finder/domain/models/size_finder_models.dart';
@@ -32,6 +33,7 @@ class _MyFitProductsScreenState extends State<MyFitProductsScreen> {
     'bottoms': 'sizing_type_bottoms',
     'dresses': 'sizing_type_dresses',
     'outerwear': 'sizing_type_outerwear',
+    'full_set': 'sizing_type_full_set',
     'footwear': 'sizing_type_footwear',
   };
 
@@ -54,9 +56,11 @@ class _MyFitProductsScreenState extends State<MyFitProductsScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
       final ctrl = Provider.of<SizeFinderController>(context, listen: false);
       final isLoggedIn = Provider.of<AuthController>(context, listen: false).isLoggedIn();
       await ctrl.syncProfileFromServerIfLoggedIn(isLoggedIn);
+      if (!mounted) return;
       final p = ctrl.savedProfile;
       if (p != null) {
         setState(() {
@@ -67,7 +71,13 @@ class _MyFitProductsScreenState extends State<MyFitProductsScreen> {
           _footCtrl.text = p.footLengthMm != null ? p.footLengthMm!.round().toString() : '';
         });
         if (p.hasMeasurements) {
-          await ctrl.loadMyFitProducts(profile: p, garmentType: _garmentType, isLoggedIn: isLoggedIn);
+          // Do NOT re-POST profile on auto-load right after fetching it from the server!
+          await ctrl.loadMyFitProducts(
+            profile: p,
+            garmentType: _garmentType,
+            isLoggedIn: isLoggedIn,
+            syncServer: false,
+          );
         }
       }
     });
@@ -81,18 +91,18 @@ class _MyFitProductsScreenState extends State<MyFitProductsScreen> {
     super.dispose();
   }
 
-  Future<void> _search(SizeFinderController ctrl) async {
-    final profile = BodyProfileModel(
+  Future<void> _search(SizeFinderController ctrl, {bool syncServer = true}) async {
+    final existing = ctrl.savedProfile;
+    // Preserve any previously saved exact tape measurements (chest/waist/hip/shoulder/inseam/bodyShape/id)!
+    final profile = (existing ?? const BodyProfileModel()).copyWith(
       gender: _gender,
-      heightCm: double.tryParse(_heightCtrl.text.trim()),
-      weightKg: double.tryParse(_weightCtrl.text.trim()),
-      footLengthMm: double.tryParse(_footCtrl.text.trim()),
+      heightCm: double.tryParse(_heightCtrl.text.trim()) ?? existing?.heightCm,
+      weightKg: double.tryParse(_weightCtrl.text.trim()) ?? existing?.weightKg,
+      footLengthMm: double.tryParse(_footCtrl.text.trim()) ?? existing?.footLengthMm,
       fitPreference: _fitPreference,
     );
     if (!profile.hasMeasurements) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_tr('sizing_err_enter_measurements'))),
-      );
+      showCustomSnackBar(_tr('sizing_err_enter_measurements'), context);
       return;
     }
     final isLoggedIn = Provider.of<AuthController>(context, listen: false).isLoggedIn();
@@ -100,6 +110,7 @@ class _MyFitProductsScreenState extends State<MyFitProductsScreen> {
       profile: profile,
       garmentType: _garmentType,
       isLoggedIn: isLoggedIn,
+      syncServer: syncServer,
     );
   }
 
@@ -127,24 +138,31 @@ class _MyFitProductsScreenState extends State<MyFitProductsScreen> {
                       children: [
                         Icon(Icons.straighten_rounded, color: theme.primaryColor, size: 18),
                         const SizedBox(width: 6),
-                        Text(_tr('sizing_my_fit_card_title'), style: textBold.copyWith(fontSize: 13)),
+                        Expanded(
+                          child: Text(
+                            _tr('sizing_my_fit_card_title'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: textBold.copyWith(fontSize: 13),
+                          ),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 10),
-                    Row(
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
                       children: [
                         ChoiceChip(
                           label: Text(_tr('sizing_men'), style: const TextStyle(fontSize: 12)),
                           selected: _gender == 'male',
                           onSelected: (_) => setState(() => _gender = 'male'),
                         ),
-                        const SizedBox(width: 6),
                         ChoiceChip(
                           label: Text(_tr('sizing_women'), style: const TextStyle(fontSize: 12)),
                           selected: _gender == 'female',
                           onSelected: (_) => setState(() => _gender = 'female'),
                         ),
-                        const SizedBox(width: 6),
                         ChoiceChip(
                           label: Text(_tr('sizing_kids'), style: const TextStyle(fontSize: 12)),
                           selected: _gender == 'kids',
@@ -153,12 +171,13 @@ class _MyFitProductsScreenState extends State<MyFitProductsScreen> {
                       ],
                     ),
                     const SizedBox(height: 10),
+                    // Split into 2 comfortable rows so labels never clip on 360dp phones
                     Row(
                       children: [
                         Expanded(
                           child: TextField(
                             controller: _heightCtrl,
-                            keyboardType: TextInputType.number,
+                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
                             decoration: InputDecoration(
                               labelText: '${_tr('sizing_height')} (${_tr('sizing_cm')})',
                               hintText: '176',
@@ -171,7 +190,7 @@ class _MyFitProductsScreenState extends State<MyFitProductsScreen> {
                         Expanded(
                           child: TextField(
                             controller: _weightCtrl,
-                            keyboardType: TextInputType.number,
+                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
                             decoration: InputDecoration(
                               labelText: '${_tr('sizing_weight')} (${_tr('sizing_kg')})',
                               hintText: '76',
@@ -180,26 +199,24 @@ class _MyFitProductsScreenState extends State<MyFitProductsScreen> {
                             ),
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: TextField(
-                            controller: _footCtrl,
-                            keyboardType: TextInputType.number,
-                            decoration: InputDecoration(
-                              labelText: _tr('sizing_foot_mm'),
-                              hintText: '265',
-                              isDense: true,
-                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                            ),
-                          ),
-                        ),
                       ],
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _footCtrl,
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      decoration: InputDecoration(
+                        labelText: _tr('sizing_foot_mm'),
+                        hintText: '265',
+                        isDense: true,
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
                     ),
                     const SizedBox(height: 10),
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton.icon(
-                        onPressed: ctrl.isFiltering ? null : () => _search(ctrl),
+                        onPressed: ctrl.isFiltering ? null : () => _search(ctrl, syncServer: true),
                         icon: const Icon(Icons.search_rounded, size: 18),
                         label: Text(_tr('sizing_my_fit_apply_btn')),
                         style: ElevatedButton.styleFrom(
@@ -227,7 +244,8 @@ class _MyFitProductsScreenState extends State<MyFitProductsScreen> {
                         onSelected: (_) {
                           setState(() => _garmentType = e.key);
                           if (_heightCtrl.text.isNotEmpty || _weightCtrl.text.isNotEmpty || _footCtrl.text.isNotEmpty) {
-                            _search(ctrl);
+                            // Filter chip tap only filters catalog — no need to POST/PUT profile!
+                            _search(ctrl, syncServer: false);
                           }
                         },
                       ),
@@ -292,21 +310,27 @@ class _MyFitProductsScreenState extends State<MyFitProductsScreen> {
                                               ),
                                             ),
                                             if (item.recommendedSize != null)
-                                              Positioned(
+                                              PositionedDirectional(
                                                 top: 8,
-                                                right: 8,
-                                                child: Container(
-                                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                                  decoration: BoxDecoration(
-                                                    color: Colors.green.shade700,
-                                                    borderRadius: BorderRadius.circular(20),
-                                                  ),
-                                                  child: Text(
-                                                    _tr('sizing_your_size_badge', {
-                                                      'size': item.recommendedSize!,
-                                                      'pct': '${item.confidence}',
-                                                    }),
-                                                    style: textBold.copyWith(color: Colors.white, fontSize: 11),
+                                                end: 8,
+                                                start: 8,
+                                                child: Align(
+                                                  alignment: AlignmentDirectional.topEnd,
+                                                  child: Container(
+                                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                                    decoration: BoxDecoration(
+                                                      color: Colors.green.shade700,
+                                                      borderRadius: BorderRadius.circular(20),
+                                                    ),
+                                                    child: Text(
+                                                      _tr('sizing_your_size_badge', {
+                                                        'size': item.recommendedSize!,
+                                                        'pct': '${item.confidence}',
+                                                      }),
+                                                      maxLines: 1,
+                                                      overflow: TextOverflow.ellipsis,
+                                                      style: textBold.copyWith(color: Colors.white, fontSize: 10.5),
+                                                    ),
                                                   ),
                                                 ),
                                               ),

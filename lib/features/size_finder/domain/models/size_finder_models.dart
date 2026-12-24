@@ -51,7 +51,7 @@ class BodyProfileModel {
 
   const BodyProfileModel({
     this.id,
-    this.profileName = 'مقاسي',
+    this.profileName = 'My Fit',
     this.gender = 'male',
     this.heightCm,
     this.weightKg,
@@ -72,12 +72,14 @@ class BodyProfileModel {
       chestCm != null ||
       waistCm != null ||
       hipCm != null ||
+      shoulderCm != null ||
+      inseamCm != null ||
       footLengthMm != null;
 
   factory BodyProfileModel.fromJson(Map<String, dynamic> json) {
     return BodyProfileModel(
       id: json['id'] != null ? _toInt(json['id']) : null,
-      profileName: (json['profile_name'] ?? 'مقاسي').toString(),
+      profileName: (json['profile_name'] ?? 'My Fit').toString(),
       gender: (json['gender'] ?? 'male').toString(),
       heightCm: _toDouble(json['height_cm']),
       weightKg: _toDouble(json['weight_kg']),
@@ -135,7 +137,13 @@ class BodyProfileModel {
     return params;
   }
 
-  String toStorageJson() => jsonEncode(toApiMap(saveProfile: false));
+  String toStorageJson() {
+    final map = toApiMap(saveProfile: false);
+    if (id != null) {
+      map['id'] = id;
+    }
+    return jsonEncode(map);
+  }
 
   static BodyProfileModel? fromStorageJson(String? raw) {
     if (raw == null || raw.trim().isEmpty) return null;

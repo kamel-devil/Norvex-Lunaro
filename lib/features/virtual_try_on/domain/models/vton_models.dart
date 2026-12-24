@@ -39,14 +39,14 @@ class VtonSavedPhotoModel {
 
   const VtonSavedPhotoModel({
     required this.id,
-    this.label = 'صورتي',
+    this.label = '',
     this.expiresAt,
   });
 
   factory VtonSavedPhotoModel.fromJson(Map<String, dynamic> json) {
     return VtonSavedPhotoModel(
       id: _vtonInt(json['id']),
-      label: (json['label'] ?? 'صورتي').toString(),
+      label: (json['label'] ?? '').toString(),
       expiresAt: json['expires_at']?.toString(),
     );
   }

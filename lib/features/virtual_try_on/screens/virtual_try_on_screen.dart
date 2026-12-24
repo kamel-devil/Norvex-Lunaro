@@ -41,6 +41,7 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen> {
   bool _savePhoto = false;
   double _sliderFraction = 0.5;
   bool _isSharing = false;
+  bool _isDeleting = false;
   String? _selectedColorHex;
   String? _selectedSizeLabel;
   VtonController? _vtonController;
@@ -70,10 +71,16 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen> {
       final sizeCtrl = Provider.of<SizeFinderController>(context, listen: false);
       final authCtrl = Provider.of<AuthController>(context, listen: false);
       _vtonController = Provider.of<VtonController>(context, listen: false);
+
+      // Strictly verify recommendation belongs to THIS exact product (prevents cross-product leakage!)
+      final matchingRecSize = (sizeCtrl.currentGuide?.productId == widget.product.id)
+          ? sizeCtrl.currentRecommendation?.recommendedSize
+          : null;
+
       setState(() {
-        _selectedSizeLabel = widget.initialSizeLabel ?? sizeCtrl.currentRecommendation?.recommendedSize;
+        _selectedSizeLabel = widget.initialSizeLabel ?? matchingRecSize;
       });
-      _vtonController!.resetSession(notify: false);
+      _vtonController!.resetSession(notify: false, clearStatus: true);
       _vtonController!.loadStatus(isGuest: !authCtrl.isLoggedIn());
     });
   }
@@ -112,6 +119,11 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen> {
   }
 
   Future<void> _runGeneration(VtonController ctrl, {int? savedPhotoId}) async {
+    final pid = widget.product.id;
+    if (pid == null) {
+      showCustomSnackBar(_tr('product_not_found'), context);
+      return;
+    }
     if (savedPhotoId == null && _pickedPhoto == null) {
       showCustomSnackBar(_tr('vton_err_pick_photo_first'), context);
       return;
@@ -119,7 +131,7 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen> {
     final authCtrl = Provider.of<AuthController>(context, listen: false);
     final isLoggedIn = authCtrl.isLoggedIn();
     await ctrl.startTryOn(
-      productId: widget.product.id!,
+      productId: pid,
       photo: savedPhotoId == null ? _pickedPhoto : null,
       savedPhotoId: savedPhotoId,
       colorHex: _selectedColorHex,
@@ -163,6 +175,16 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen> {
             imageProvider: NetworkImage(imageUrl),
             minScale: PhotoViewComputedScale.contained,
             maxScale: PhotoViewComputedScale.covered * 3,
+            errorBuilder: (_, __, ___) => Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  _tr('vton_err_session_not_found'),
+                  style: const TextStyle(color: Colors.white70),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ),
           ),
         ),
       ),
@@ -180,6 +202,21 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen> {
         builder: (context, ctrl, _) {
           final sess = ctrl.activeSession;
           final isBusy = ctrl.isSubmitting || ctrl.isPolling || (sess != null && sess.isPending);
+          final status = ctrl.status;
+          final retentionHrs = status?.retentionHours ?? 24;
+
+          // Proactive gating: inform user upfront before wasting photo upload bandwidth
+          String? proactiveBlockMsg;
+          if (status != null) {
+            if (!status.enabled) {
+              proactiveBlockMsg = _tr('vton_err_disabled');
+            } else if (!isLoggedIn && !status.allowGuests) {
+              proactiveBlockMsg = _tr('vton_err_login_required');
+            } else if (!status.quota.allowed) {
+              proactiveBlockMsg = status.quota.message ??
+                  _tr('vton_err_quota_reached', {'limit': '${status.quota.limit}'});
+            }
+          }
 
           return ListView(
             padding: const EdgeInsets.all(16),
@@ -193,6 +230,7 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen> {
                   border: Border.all(color: theme.hintColor.withValues(alpha: 0.2)),
                 ),
                 child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     ClipRRect(
                       borderRadius: BorderRadius.circular(10),
@@ -214,30 +252,23 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen> {
                             overflow: TextOverflow.ellipsis,
                             style: textBold.copyWith(fontSize: Dimensions.fontSizeDefault),
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: 6),
                           Wrap(
                             spacing: 6,
+                            runSpacing: 6,
                             children: [
                               if (_selectedSizeLabel != null && _selectedSizeLabel!.isNotEmpty)
-                                Chip(
-                                  label: Text(
-                                    _tr('vton_size_chip', {'size': _selectedSizeLabel!}),
-                                    style: const TextStyle(fontSize: 11),
-                                  ),
-                                  visualDensity: VisualDensity.compact,
-                                  padding: EdgeInsets.zero,
+                                _metaPill(
+                                  context,
+                                  _tr('vton_size_chip', {'size': _selectedSizeLabel!}),
                                 ),
-                              if (ctrl.status != null)
-                                Chip(
-                                  label: Text(
-                                    _tr('vton_quota_remaining', {
-                                      'remaining': '${ctrl.status!.quota.remaining}',
-                                      'limit': '${ctrl.status!.quota.limit}',
-                                    }),
-                                    style: const TextStyle(fontSize: 11),
-                                  ),
-                                  visualDensity: VisualDensity.compact,
-                                  padding: EdgeInsets.zero,
+                              if (status != null)
+                                _metaPill(
+                                  context,
+                                  _tr('vton_quota_remaining', {
+                                    'remaining': '${status.quota.remaining}',
+                                    'limit': '${status.quota.limit}',
+                                  }),
                                 ),
                             ],
                           ),
@@ -262,7 +293,7 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        _tr('vton_privacy_banner', {'hours': '${ctrl.status?.retentionHours ?? 24}'}),
+                        _tr('vton_privacy_banner', {'hours': '$retentionHrs'}),
                         style: textRegular.copyWith(fontSize: 12),
                       ),
                     ),
@@ -325,9 +356,13 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen> {
                           );
                         },
                         icon: const Icon(Icons.shopping_bag_outlined, size: 18),
-                        label: Text(_tr('vton_add_to_cart_btn')),
+                        label: Text(
+                          _tr('vton_add_to_cart_btn'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                         style: ElevatedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         ),
                       ),
@@ -339,9 +374,13 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen> {
                         icon: _isSharing
                             ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
                             : const Icon(Icons.share_rounded, size: 18),
-                        label: Text(_tr('vton_share_result_btn')),
+                        label: Text(
+                          _tr('vton_share_result_btn'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                         style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         ),
                       ),
@@ -349,35 +388,64 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen> {
                   ],
                 ),
                 const SizedBox(height: 10),
-                Row(
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  alignment: WrapAlignment.center,
                   children: [
-                    Expanded(
-                      child: TextButton.icon(
-                        onPressed: () => ctrl.resetSession(),
-                        icon: const Icon(Icons.refresh_rounded, size: 18),
-                        label: Text(_tr('vton_try_another_btn')),
-                      ),
+                    TextButton.icon(
+                      onPressed: () => ctrl.resetSession(),
+                      icon: const Icon(Icons.refresh_rounded, size: 18),
+                      label: Text(_tr('vton_try_another_btn')),
                     ),
-                    Expanded(
-                      child: TextButton.icon(
-                        onPressed: () async {
-                          final authCtrl = Provider.of<AuthController>(context, listen: false);
-                          await ctrl.deleteActiveSession(
-                            isGuest: !authCtrl.isLoggedIn(),
-                          );
-                          if (!context.mounted) return;
-                          setState(() => _pickedPhoto = null);
-                          showCustomSnackBar(_tr('vton_wipe_success'), context, isError: false);
-                        },
-                        icon: const Icon(Icons.delete_outline, color: Colors.red, size: 18),
-                        label: Text(_tr('vton_wipe_now_btn'), style: const TextStyle(color: Colors.red)),
-                      ),
+                    TextButton.icon(
+                      onPressed: _isDeleting
+                          ? null
+                          : () async {
+                              setState(() => _isDeleting = true);
+                              final authCtrl = Provider.of<AuthController>(context, listen: false);
+                              final deleted = await ctrl.deleteActiveSession(
+                                isGuest: !authCtrl.isLoggedIn(),
+                              );
+                              if (!context.mounted) return;
+                              setState(() {
+                                _isDeleting = false;
+                                if (deleted) _pickedPhoto = null;
+                              });
+                              showCustomSnackBar(
+                                deleted ? _tr('vton_wipe_success') : _tr('vton_err_delete_failed'),
+                                context,
+                                isError: !deleted,
+                              );
+                            },
+                      icon: _isDeleting
+                          ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.red))
+                          : const Icon(Icons.delete_outline, color: Colors.red, size: 18),
+                      label: Text(_tr('vton_wipe_now_btn'), style: const TextStyle(color: Colors.red)),
                     ),
                   ],
                 ),
+              ] else if (proactiveBlockMsg != null) ...[
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.amber.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: Colors.amber.withValues(alpha: 0.45)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.info_outline_rounded, color: Colors.amber),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(proactiveBlockMsg, style: textMedium.copyWith(fontSize: 13)),
+                      ),
+                    ],
+                  ),
+                ),
               ] else ...[
                 // Saved photo shortcut
-                if (ctrl.status?.savedPhoto != null) ...[
+                if (status?.savedPhoto != null) ...[
                   Container(
                     padding: const EdgeInsets.all(12),
                     margin: const EdgeInsets.only(bottom: 12),
@@ -391,20 +459,25 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen> {
                       children: [
                         Text(_tr('vton_saved_banner'), style: textBold.copyWith(fontSize: 13)),
                         const SizedBox(height: 8),
-                        Row(
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
                           children: [
-                            Expanded(
-                              child: ElevatedButton(
-                                onPressed: () => _runGeneration(ctrl, savedPhotoId: ctrl.status!.savedPhoto!.id),
-                                child: Text(_tr('vton_use_saved_btn')),
-                              ),
+                            ElevatedButton(
+                              onPressed: () => _runGeneration(ctrl, savedPhotoId: status!.savedPhoto!.id),
+                              child: Text(_tr('vton_use_saved_btn')),
                             ),
-                            const SizedBox(width: 8),
                             OutlinedButton(
                               onPressed: () async {
                                 final authCtrl = Provider.of<AuthController>(context, listen: false);
-                                await ctrl.deleteSavedPhoto(
+                                final ok = await ctrl.deleteSavedPhoto(
                                   isGuest: !authCtrl.isLoggedIn(),
+                                );
+                                if (!context.mounted) return;
+                                showCustomSnackBar(
+                                  ok ? _tr('vton_saved_deleted') : _tr('vton_err_delete_failed'),
+                                  context,
+                                  isError: !ok,
                                 );
                               },
                               child: Text(_tr('vton_delete_saved_btn'), style: const TextStyle(color: Colors.red)),
@@ -422,10 +495,14 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen> {
                     Expanded(
                       child: ElevatedButton.icon(
                         onPressed: () => _pickPhoto(ImageSource.camera),
-                        icon: const Icon(Icons.camera_alt_rounded),
-                        label: Text(_tr('vton_mobile_camera_btn')),
+                        icon: const Icon(Icons.camera_alt_rounded, size: 18),
+                        label: Text(
+                          _tr('vton_mobile_camera_btn'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                         style: ElevatedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                         ),
                       ),
@@ -434,10 +511,14 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen> {
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: () => _pickPhoto(ImageSource.gallery),
-                        icon: const Icon(Icons.photo_library_outlined),
-                        label: Text(_tr('vton_upload_photo_btn')),
+                        icon: const Icon(Icons.photo_library_outlined, size: 18),
+                        label: Text(
+                          _tr('vton_upload_photo_btn'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                         style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                         ),
                       ),
@@ -460,30 +541,24 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen> {
                   const SizedBox(height: 12),
                   Text(_tr('vton_fit_pref_label'), style: textMedium.copyWith(fontSize: 13)),
                   const SizedBox(height: 6),
-                  Row(
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
                     children: [
-                      Expanded(
-                        child: ChoiceChip(
-                          label: Text(_tr('vton_fit_tight'), style: const TextStyle(fontSize: 11)),
-                          selected: _fitPreference == 'tight',
-                          onSelected: (_) => setState(() => _fitPreference = 'tight'),
-                        ),
+                      ChoiceChip(
+                        label: Text(_tr('vton_fit_tight'), style: const TextStyle(fontSize: 12)),
+                        selected: _fitPreference == 'tight',
+                        onSelected: (_) => setState(() => _fitPreference = 'tight'),
                       ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: ChoiceChip(
-                          label: Text(_tr('vton_fit_regular'), style: const TextStyle(fontSize: 11)),
-                          selected: _fitPreference == 'regular',
-                          onSelected: (_) => setState(() => _fitPreference = 'regular'),
-                        ),
+                      ChoiceChip(
+                        label: Text(_tr('vton_fit_regular'), style: const TextStyle(fontSize: 12)),
+                        selected: _fitPreference == 'regular',
+                        onSelected: (_) => setState(() => _fitPreference = 'regular'),
                       ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: ChoiceChip(
-                          label: Text(_tr('vton_fit_loose'), style: const TextStyle(fontSize: 11)),
-                          selected: _fitPreference == 'loose',
-                          onSelected: (_) => setState(() => _fitPreference = 'loose'),
-                        ),
+                      ChoiceChip(
+                        label: Text(_tr('vton_fit_loose'), style: const TextStyle(fontSize: 12)),
+                        selected: _fitPreference == 'loose',
+                        onSelected: (_) => setState(() => _fitPreference = 'loose'),
                       ),
                     ],
                   ),
@@ -494,7 +569,7 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen> {
                       value: _savePhoto,
                       onChanged: (v) => setState(() => _savePhoto = v ?? false),
                       title: Text(
-                        _tr('vton_save_photo_checkbox'),
+                        _tr('vton_save_photo_checkbox', {'hours': '$retentionHrs'}),
                         style: textRegular.copyWith(fontSize: 12),
                       ),
                     ),
@@ -536,6 +611,43 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen> {
     );
   }
 
+  Widget _metaPill(BuildContext context, String label) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: theme.primaryColor.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: theme.primaryColor.withValues(alpha: 0.2)),
+      ),
+      child: Text(
+        label,
+        style: textRegular.copyWith(fontSize: 11),
+      ),
+    );
+  }
+
+  Widget _networkTryOnImage(String url) {
+    return Image.network(
+      url,
+      fit: BoxFit.cover,
+      loadingBuilder: (context, child, loadingProgress) {
+        if (loadingProgress == null) return child;
+        return const Center(child: CircularProgressIndicator(strokeWidth: 2));
+      },
+      errorBuilder: (context, _, __) => Container(
+        color: Colors.black12,
+        alignment: Alignment.center,
+        padding: const EdgeInsets.all(16),
+        child: Text(
+          _tr('vton_err_session_not_found'),
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 12, color: Colors.black54),
+        ),
+      ),
+    );
+  }
+
   Widget _buildBeforeAfterCompare(
     BuildContext context, {
     required String? beforeUrl,
@@ -559,11 +671,11 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen> {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    Image.network(afterUrl, fit: BoxFit.cover),
+                    _networkTryOnImage(afterUrl),
                     if (beforeUrl != null && beforeUrl.isNotEmpty)
                       ClipRect(
                         clipper: _HorizontalClipper(_sliderFraction),
-                        child: Image.network(beforeUrl, fit: BoxFit.cover),
+                        child: _networkTryOnImage(beforeUrl),
                       ),
                     if (beforeUrl != null && beforeUrl.isNotEmpty)
                       Positioned(

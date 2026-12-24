@@ -34,12 +34,15 @@ class VtonController extends ChangeNotifier {
   int _pollAttempts = 0;
   int _generationNonce = 0;
 
-  void resetSession({bool notify = true}) {
+  void resetSession({bool notify = true, bool clearStatus = false}) {
     _generationNonce++;
     _stopPolling();
     _activeCancelToken?.cancel('reset');
     _activeCancelToken = null;
     _activeSession = null;
+    if (clearStatus) {
+      _status = null;
+    }
     _errorMessage = null;
     _isSubmitting = false;
     if (notify) notifyListeners();
@@ -208,9 +211,17 @@ class VtonController extends ChangeNotifier {
     _stopPolling();
     _activeCancelToken?.cancel('deleted');
     _activeCancelToken = null;
+
     if (uuid != null && uuid.isNotEmpty) {
-      await repository.deleteSession(uuid, isGuest: isGuest);
+      final resp = await repository.deleteSession(uuid, isGuest: isGuest);
+      final ok = resp.response != null && (resp.response!.statusCode == 200 || resp.response!.statusCode == 404);
+      if (!ok) {
+        _errorMessage = _extractErrorMessage(resp.error) ?? 'vton_err_delete_failed';
+        notifyListeners();
+        return false;
+      }
     }
+
     await repository.cleanupTempFiles();
     _activeSession = null;
     _errorMessage = null;
