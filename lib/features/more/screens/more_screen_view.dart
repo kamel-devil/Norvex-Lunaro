@@ -146,7 +146,7 @@ class _MoreScreenState extends State<MoreScreen> {
                     image: Images.category,
                     icon: Icons.straighten_rounded,
                     color: AppPalette.primary,
-                    title: 'مقاساتي — تسوق بمقاسك (ملابس)',
+                    title: getTranslated('sizing_my_fit_menu_title', context),
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute(builder: (_) => const MyFitProductsScreen()),
                     ),

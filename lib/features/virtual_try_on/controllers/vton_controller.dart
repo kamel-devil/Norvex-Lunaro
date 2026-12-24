@@ -136,7 +136,7 @@ class VtonController extends ChangeNotifier {
       return;
     }
 
-    _errorMessage = _extractErrorMessage(resp.error) ?? 'تعذر بدء التجربة الافتراضية؛ يرجى المحاولة مرة أخرى.';
+    _errorMessage = _extractErrorMessage(resp.error) ?? 'vton_err_start_failed';
     notifyListeners();
   }
 
@@ -156,7 +156,7 @@ class VtonController extends ChangeNotifier {
       _pollAttempts++;
       if (_pollAttempts > 40) {
         _stopPolling();
-        _errorMessage = 'استغرقت المعالجة وقتاً أطول من المعتاد؛ يرجى المحاولة مرة أخرى.';
+        _errorMessage = 'vton_err_timeout';
         notifyListeners();
         return;
       }
@@ -181,7 +181,7 @@ class VtonController extends ChangeNotifier {
           }
           if (_activeSession!.isFailed) {
             _stopPolling();
-            _errorMessage = _activeSession!.errorMessage ?? 'تعذر توليد الصورة؛ جرّب صورة أوضح بإضاءة جيدة.';
+            _errorMessage = _activeSession!.errorMessage ?? 'vton_err_generation_failed';
             notifyListeners();
             return;
           }
@@ -193,7 +193,7 @@ class VtonController extends ChangeNotifier {
       // Stop immediately on terminal HTTP/API errors instead of spinning for 80 seconds!
       if (resp.error != null || (statusCode != null && statusCode >= 400)) {
         _stopPolling();
-        _errorMessage = _extractErrorMessage(resp.error) ?? 'تعذر متابعة حالة التجربة؛ يرجى المحاولة مجدداً.';
+        _errorMessage = _extractErrorMessage(resp.error) ?? 'vton_err_poll_failed';
         notifyListeners();
         return;
       }

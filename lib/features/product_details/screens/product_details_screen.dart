@@ -247,14 +247,14 @@ class _ProductDetailsState extends State<ProductDetails> {
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        'اعرف مقاسك المناسب + جدول المقاسات',
+                                        getTranslated('sizing_trigger_btn', context) ?? 'Find My Perfect Size + Size Chart',
                                         style: textBold.copyWith(
                                           fontSize: Dimensions.fontSizeDefault,
                                           color: Theme.of(context).primaryColor,
                                         ),
                                       ),
                                       Text(
-                                        'أدخل طولك ووزنك أو قياساتك لمعرفة مقاسك بدقة (CN / EU / INT)',
+                                        getTranslated('sizing_trigger_subtitle', context) ?? '',
                                         style: textRegular.copyWith(
                                           fontSize: Dimensions.fontSizeSmall,
                                           color: Theme.of(context).hintColor,
@@ -306,14 +306,14 @@ class _ProductDetailsState extends State<ProductDetails> {
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        'جرّبها عليك بالكاميرا ✨ (AI Try-On)',
+                                        getTranslated('vton_card_title', context) ?? 'See It On You Before You Buy ✨',
                                         style: textBold.copyWith(
                                           fontSize: Dimensions.fontSizeDefault,
                                           color: Theme.of(context).primaryColor,
                                         ),
                                       ),
                                       Text(
-                                        'التقط صورتك أو اخترها لترى هذه القطعة على جسمك قبل الشراء',
+                                        getTranslated('vton_card_subtitle', context) ?? '',
                                         style: textRegular.copyWith(
                                           fontSize: Dimensions.fontSizeSmall,
                                           color: Theme.of(context).hintColor,

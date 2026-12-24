@@ -106,7 +106,7 @@ class SizeFinderController extends ChangeNotifier {
       }
     } else {
       _currentGuide = null;
-      _errorMessage = 'تعذر تحميل جدول المقاسات حالياً.';
+      _errorMessage = 'sizing_err_load_failed';
     }
     notifyListeners();
   }
@@ -138,7 +138,7 @@ class SizeFinderController extends ChangeNotifier {
       return _currentRecommendation;
     }
 
-    _errorMessage = 'يرجى التأكد من إدخال أبعادك بشكل صحيح.';
+    _errorMessage = 'sizing_err_enter_measurements';
     notifyListeners();
     return null;
   }
@@ -184,7 +184,7 @@ class SizeFinderController extends ChangeNotifier {
     } else {
       _myFitProducts = [];
       _myFitTotal = 0;
-      _errorMessage = 'تعذر تحميل الملابس المتوافقة مع مقاسك حالياً.';
+      _errorMessage = 'sizing_err_filter_failed';
     }
     notifyListeners();
   }

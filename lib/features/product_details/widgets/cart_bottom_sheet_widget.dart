@@ -462,7 +462,7 @@ class CartBottomSheetWidgetState extends State<CartBottomSheetWidget> {
                                 },
                               ),
                               icon: const Icon(Icons.straighten_rounded, size: 18),
-                              label: const Text('اعرف مقاسك المناسب (CN / EU / INT)'),
+                              label: Text(getTranslated('sizing_trigger_btn', context) ?? 'Find My Perfect Size'),
                               style: OutlinedButton.styleFrom(
                                 visualDensity: VisualDensity.compact,
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),

@@ -100,7 +100,7 @@ class _SearchScreenState extends State<SearchScreen> {
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
-                              'تسوق بمقاسك (للملابس والأحذية فقط — My Fit)',
+                              getTranslated('sizing_my_fit_banner', context) ?? 'Shop Your Exact Fit',
                               style: textBold.copyWith(
                                 fontSize: Dimensions.fontSizeSmall + 1,
                                 color: Theme.of(context).primaryColor,

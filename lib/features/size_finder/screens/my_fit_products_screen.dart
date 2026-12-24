@@ -6,6 +6,7 @@ import 'package:kk_thotix_norvex_lunaro/features/size_finder/controllers/size_fi
 import 'package:kk_thotix_norvex_lunaro/features/size_finder/domain/models/size_finder_models.dart';
 import 'package:kk_thotix_norvex_lunaro/helper/price_converter.dart';
 import 'package:kk_thotix_norvex_lunaro/helper/route_healper.dart';
+import 'package:kk_thotix_norvex_lunaro/localization/language_constrants.dart';
 import 'package:kk_thotix_norvex_lunaro/utill/custom_themes.dart';
 import 'package:kk_thotix_norvex_lunaro/utill/dimensions.dart';
 import 'package:provider/provider.dart';
@@ -25,14 +26,29 @@ class _MyFitProductsScreenState extends State<MyFitProductsScreen> {
   String _fitPreference = 'regular';
   String _garmentType = '';
 
-  static const Map<String, String> _garmentChips = {
-    '': 'الكل (ملابس وأحذية)',
-    'tops': 'علوية وتيشيرتات',
-    'bottoms': 'بناطيل وجينز',
-    'dresses': 'عبايات وفساتين',
-    'outerwear': 'جاكيت ومعاطف',
-    'footwear': 'أحذية',
+  static const Map<String, String> _garmentChipKeys = {
+    '': 'sizing_all_apparel',
+    'tops': 'sizing_type_tops',
+    'bottoms': 'sizing_type_bottoms',
+    'dresses': 'sizing_type_dresses',
+    'outerwear': 'sizing_type_outerwear',
+    'footwear': 'sizing_type_footwear',
   };
+
+  String _tr(String key, [Map<String, String>? vars]) {
+    var out = getTranslated(key, context) ?? key;
+    if (vars != null) {
+      vars.forEach((k, v) => out = out.replaceAll('{$k}', v));
+    }
+    return out;
+  }
+
+  String _resolveError(String raw) {
+    if (raw.startsWith('sizing_') || raw.startsWith('vton_')) {
+      return _tr(raw);
+    }
+    return raw;
+  }
 
   @override
   void initState() {
@@ -75,7 +91,7 @@ class _MyFitProductsScreenState extends State<MyFitProductsScreen> {
     );
     if (!profile.hasMeasurements) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('يرجى إدخال الطول والوزن أو طول القدم أولاً.')),
+        SnackBar(content: Text(_tr('sizing_err_enter_measurements'))),
       );
       return;
     }
@@ -91,7 +107,7 @@ class _MyFitProductsScreenState extends State<MyFitProductsScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: const CustomAppBar(title: 'تسوق بمقاسك (للملابس فقط)'),
+      appBar: CustomAppBar(title: _tr('sizing_my_fit_title')),
       body: Consumer<SizeFinderController>(
         builder: (context, ctrl, _) {
           return Column(
@@ -111,26 +127,26 @@ class _MyFitProductsScreenState extends State<MyFitProductsScreen> {
                       children: [
                         Icon(Icons.straighten_rounded, color: theme.primaryColor, size: 18),
                         const SizedBox(width: 6),
-                        Text('أبعاد جسمك للبحث الذكي في الملابس', style: textBold.copyWith(fontSize: 13)),
+                        Text(_tr('sizing_my_fit_card_title'), style: textBold.copyWith(fontSize: 13)),
                       ],
                     ),
                     const SizedBox(height: 10),
                     Row(
                       children: [
                         ChoiceChip(
-                          label: const Text('رجالي', style: TextStyle(fontSize: 12)),
+                          label: Text(_tr('sizing_men'), style: const TextStyle(fontSize: 12)),
                           selected: _gender == 'male',
                           onSelected: (_) => setState(() => _gender = 'male'),
                         ),
                         const SizedBox(width: 6),
                         ChoiceChip(
-                          label: const Text('حريمي', style: TextStyle(fontSize: 12)),
+                          label: Text(_tr('sizing_women'), style: const TextStyle(fontSize: 12)),
                           selected: _gender == 'female',
                           onSelected: (_) => setState(() => _gender = 'female'),
                         ),
                         const SizedBox(width: 6),
                         ChoiceChip(
-                          label: const Text('أطفال', style: TextStyle(fontSize: 12)),
+                          label: Text(_tr('sizing_kids'), style: const TextStyle(fontSize: 12)),
                           selected: _gender == 'kids',
                           onSelected: (_) => setState(() => _gender = 'kids'),
                         ),
@@ -144,7 +160,7 @@ class _MyFitProductsScreenState extends State<MyFitProductsScreen> {
                             controller: _heightCtrl,
                             keyboardType: TextInputType.number,
                             decoration: InputDecoration(
-                              labelText: 'الطول (سم)',
+                              labelText: '${_tr('sizing_height')} (${_tr('sizing_cm')})',
                               hintText: '176',
                               isDense: true,
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
@@ -157,7 +173,7 @@ class _MyFitProductsScreenState extends State<MyFitProductsScreen> {
                             controller: _weightCtrl,
                             keyboardType: TextInputType.number,
                             decoration: InputDecoration(
-                              labelText: 'الوزن (كجم)',
+                              labelText: '${_tr('sizing_weight')} (${_tr('sizing_kg')})',
                               hintText: '76',
                               isDense: true,
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
@@ -170,7 +186,7 @@ class _MyFitProductsScreenState extends State<MyFitProductsScreen> {
                             controller: _footCtrl,
                             keyboardType: TextInputType.number,
                             decoration: InputDecoration(
-                              labelText: 'القدم (mm)',
+                              labelText: _tr('sizing_foot_mm'),
                               hintText: '265',
                               isDense: true,
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
@@ -185,7 +201,7 @@ class _MyFitProductsScreenState extends State<MyFitProductsScreen> {
                       child: ElevatedButton.icon(
                         onPressed: ctrl.isFiltering ? null : () => _search(ctrl),
                         icon: const Icon(Icons.search_rounded, size: 18),
-                        label: const Text('اعرض الملابس المتوفرة بمقاسي'),
+                        label: Text(_tr('sizing_my_fit_apply_btn')),
                         style: ElevatedButton.styleFrom(
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         ),
@@ -200,12 +216,12 @@ class _MyFitProductsScreenState extends State<MyFitProductsScreen> {
                 child: ListView(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 12),
-                  children: _garmentChips.entries.map((e) {
+                  children: _garmentChipKeys.entries.map((e) {
                     final sel = _garmentType == e.key;
                     return Padding(
                       padding: const EdgeInsetsDirectional.only(end: 8),
                       child: FilterChip(
-                        label: Text(e.value, style: TextStyle(fontSize: 12, color: sel ? Colors.white : null)),
+                        label: Text(_tr(e.value), style: TextStyle(fontSize: 12, color: sel ? Colors.white : null)),
                         selected: sel,
                         selectedColor: theme.primaryColor,
                         onSelected: (_) {
@@ -229,7 +245,7 @@ class _MyFitProductsScreenState extends State<MyFitProductsScreen> {
                             child: Padding(
                               padding: const EdgeInsets.all(24),
                               child: Text(
-                                ctrl.errorMessage ?? 'أدخل طولك ووزنك لعرض الملابس والأحذية المتوفرة بمقاسك فقط.',
+                                ctrl.errorMessage != null ? _resolveError(ctrl.errorMessage!) : _tr('sizing_my_fit_empty'),
                                 textAlign: TextAlign.center,
                                 style: textRegular.copyWith(color: theme.hintColor),
                               ),
@@ -286,7 +302,10 @@ class _MyFitProductsScreenState extends State<MyFitProductsScreen> {
                                                     borderRadius: BorderRadius.circular(20),
                                                   ),
                                                   child: Text(
-                                                    'مقاسك: ${item.recommendedSize} (${item.confidence}%)',
+                                                    _tr('sizing_your_size_badge', {
+                                                      'size': item.recommendedSize!,
+                                                      'pct': '${item.confidence}',
+                                                    }),
                                                     style: textBold.copyWith(color: Colors.white, fontSize: 11),
                                                   ),
                                                 ),

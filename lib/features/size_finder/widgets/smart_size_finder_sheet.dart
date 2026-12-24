@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:kk_thotix_norvex_lunaro/features/auth/controllers/auth_controller.dart';
 import 'package:kk_thotix_norvex_lunaro/features/size_finder/controllers/size_finder_controller.dart';
 import 'package:kk_thotix_norvex_lunaro/features/size_finder/domain/models/size_finder_models.dart';
+import 'package:kk_thotix_norvex_lunaro/localization/language_constrants.dart';
 import 'package:kk_thotix_norvex_lunaro/utill/custom_themes.dart';
 import 'package:kk_thotix_norvex_lunaro/utill/dimensions.dart';
 import 'package:provider/provider.dart';
@@ -52,6 +53,21 @@ class _SmartSizeFinderSheetState extends State<SmartSizeFinderSheet> with Single
   String _fitPreference = 'regular';
   bool _showExactFields = false;
   bool _saveProfile = true;
+
+  String _tr(String key, [Map<String, String>? vars]) {
+    var out = getTranslated(key, context) ?? key;
+    if (vars != null) {
+      vars.forEach((k, v) => out = out.replaceAll('{$k}', v));
+    }
+    return out;
+  }
+
+  String _resolveError(String raw) {
+    if (raw.startsWith('sizing_') || raw.startsWith('vton_')) {
+      return _tr(raw);
+    }
+    return raw;
+  }
 
   @override
   void initState() {
@@ -180,7 +196,7 @@ class _SmartSizeFinderSheetState extends State<SmartSizeFinderSheet> with Single
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('اعرف مقاسك المناسب', style: textBold.copyWith(fontSize: Dimensions.fontSizeLarge)),
+                              Text(_tr('sizing_modal_title'), style: textBold.copyWith(fontSize: Dimensions.fontSizeLarge)),
                               if (guide != null)
                                 Text(
                                   '${guide.garmentTypeLabel} • ${guide.fitCutLabel} • ${guide.stretchLabel}',
@@ -190,13 +206,13 @@ class _SmartSizeFinderSheetState extends State<SmartSizeFinderSheet> with Single
                           ),
                         ),
                         SegmentedButton<bool>(
-                          style: ButtonStyle(
+                          style: const ButtonStyle(
                             visualDensity: VisualDensity.compact,
                             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           ),
-                          segments: const [
-                            ButtonSegment<bool>(value: false, label: Text('سم', style: TextStyle(fontSize: 12))),
-                            ButtonSegment<bool>(value: true, label: Text('إنش', style: TextStyle(fontSize: 12))),
+                          segments: [
+                            ButtonSegment<bool>(value: false, label: Text(_tr('sizing_cm'), style: const TextStyle(fontSize: 12))),
+                            ButtonSegment<bool>(value: true, label: Text(_tr('sizing_in'), style: const TextStyle(fontSize: 12))),
                           ],
                           selected: {ctrl.useInches},
                           onSelectionChanged: (s) => ctrl.setUseInches(s.first),
@@ -208,16 +224,16 @@ class _SmartSizeFinderSheetState extends State<SmartSizeFinderSheet> with Single
                     controller: _tabController,
                     labelColor: theme.primaryColor,
                     indicatorColor: theme.primaryColor,
-                    tabs: const [
-                      Tab(text: 'حاسبة المقاس الذكي'),
-                      Tab(text: 'جدول القياسات (CN / EU / INT)'),
+                    tabs: [
+                      Tab(text: _tr('sizing_tab_calculator')),
+                      Tab(text: _tr('sizing_tab_chart')),
                     ],
                   ),
                   Expanded(
                     child: ctrl.isGuideLoading
                         ? const Center(child: CircularProgressIndicator())
                         : (guide == null || !guide.hasSizeGuide)
-                            ? const Center(child: Text('لا يوجد جدول مقاسات لهذا المنتج حالياً.'))
+                            ? Center(child: Text(_tr('sizing_no_guide')))
                             : TabBarView(
                                 controller: _tabController,
                                 children: [
@@ -243,8 +259,8 @@ class _SmartSizeFinderSheetState extends State<SmartSizeFinderSheet> with Single
     ScrollController scrollCtrl,
   ) {
     final theme = Theme.of(context);
-    final lenUnit = ctrl.useInches ? 'إنش' : 'سم';
-    final wtUnit = ctrl.useInches ? 'رطل' : 'كجم';
+    final lenUnit = ctrl.useInches ? _tr('sizing_in') : _tr('sizing_cm');
+    final wtUnit = ctrl.useInches ? _tr('sizing_lb') : _tr('sizing_kg');
     final rec = ctrl.currentRecommendation;
 
     return ListView(
@@ -254,35 +270,35 @@ class _SmartSizeFinderSheetState extends State<SmartSizeFinderSheet> with Single
         // Gender selector
         Row(
           children: [
-            _choiceChip('رجالي', _gender == 'male', () => setState(() => _gender = 'male')),
+            _choiceChip(_tr('sizing_men'), _gender == 'male', () => setState(() => _gender = 'male')),
             const SizedBox(width: 8),
-            _choiceChip('حريمي', _gender == 'female', () => setState(() => _gender = 'female')),
+            _choiceChip(_tr('sizing_women'), _gender == 'female', () => setState(() => _gender = 'female')),
             const SizedBox(width: 8),
-            _choiceChip('أطفال', _gender == 'kids', () => setState(() => _gender = 'kids')),
+            _choiceChip(_tr('sizing_kids'), _gender == 'kids', () => setState(() => _gender = 'kids')),
           ],
         ),
         const SizedBox(height: 14),
 
         if (isFootwear) ...[
-          _numField(_footCtrl, 'طول القدم بالمليمتر (mm)', 'مثلاً 265'),
+          _numField(_footCtrl, _tr('sizing_foot_mm'), '${_tr('sizing_example_prefix')} 265'),
         ] else ...[
           Row(
             children: [
-              Expanded(child: _numField(_heightCtrl, 'الطول ($lenUnit)', ctrl.useInches ? '69' : '176')),
+              Expanded(child: _numField(_heightCtrl, '${_tr('sizing_height')} ($lenUnit)', ctrl.useInches ? '69' : '176')),
               const SizedBox(width: 10),
-              Expanded(child: _numField(_weightCtrl, 'الوزن ($wtUnit)', ctrl.useInches ? '168' : '76')),
+              Expanded(child: _numField(_weightCtrl, '${_tr('sizing_weight')} ($wtUnit)', ctrl.useInches ? '168' : '76')),
             ],
           ),
           const SizedBox(height: 12),
-          Text('كيف تفضّل القَصّة؟', style: textMedium.copyWith(fontSize: Dimensions.fontSizeSmall)),
+          Text(_tr('sizing_fit_pref'), style: textMedium.copyWith(fontSize: Dimensions.fontSizeSmall)),
           const SizedBox(height: 6),
           Row(
             children: [
-              Expanded(child: _choiceChip('ماسك', _fitPreference == 'tight', () => setState(() => _fitPreference = 'tight'))),
+              Expanded(child: _choiceChip(_tr('sizing_pref_tight'), _fitPreference == 'tight', () => setState(() => _fitPreference = 'tight'))),
               const SizedBox(width: 6),
-              Expanded(child: _choiceChip('مظبوط', _fitPreference == 'regular', () => setState(() => _fitPreference = 'regular'))),
+              Expanded(child: _choiceChip(_tr('sizing_pref_regular'), _fitPreference == 'regular', () => setState(() => _fitPreference = 'regular'))),
               const SizedBox(width: 6),
-              Expanded(child: _choiceChip('واسع مريح', _fitPreference == 'loose', () => setState(() => _fitPreference = 'loose'))),
+              Expanded(child: _choiceChip(_tr('sizing_pref_loose'), _fitPreference == 'loose', () => setState(() => _fitPreference = 'loose'))),
             ],
           ),
           const SizedBox(height: 10),
@@ -294,9 +310,11 @@ class _SmartSizeFinderSheetState extends State<SmartSizeFinderSheet> with Single
                 children: [
                   Icon(_showExactFields ? Icons.expand_less : Icons.expand_more, color: theme.primaryColor, size: 20),
                   const SizedBox(width: 6),
-                  Text(
-                    'إدخال قياسات المازورة الدقيقة (صدر / وسط / أرداف — اختياري)',
-                    style: textMedium.copyWith(fontSize: Dimensions.fontSizeSmall, color: theme.primaryColor),
+                  Expanded(
+                    child: Text(
+                      _tr('sizing_exact_tape_toggle'),
+                      style: textMedium.copyWith(fontSize: Dimensions.fontSizeSmall, color: theme.primaryColor),
+                    ),
                   ),
                 ],
               ),
@@ -306,21 +324,21 @@ class _SmartSizeFinderSheetState extends State<SmartSizeFinderSheet> with Single
             const SizedBox(height: 8),
             Row(
               children: [
-                Expanded(child: _numField(_chestCtrl, 'الصدر ($lenUnit)', '98')),
+                Expanded(child: _numField(_chestCtrl, '${_tr('sizing_chest')} ($lenUnit)', '98')),
                 const SizedBox(width: 8),
-                Expanded(child: _numField(_waistCtrl, 'الوسط ($lenUnit)', '84')),
+                Expanded(child: _numField(_waistCtrl, '${_tr('sizing_waist')} ($lenUnit)', '84')),
               ],
             ),
             const SizedBox(height: 8),
             Row(
               children: [
-                Expanded(child: _numField(_hipCtrl, 'الأرداف ($lenUnit)', '98')),
+                Expanded(child: _numField(_hipCtrl, '${_tr('sizing_hip')} ($lenUnit)', '98')),
                 const SizedBox(width: 8),
-                Expanded(child: _numField(_shoulderCtrl, 'الكتف ($lenUnit)', '45')),
+                Expanded(child: _numField(_shoulderCtrl, '${_tr('sizing_shoulder')} ($lenUnit)', '45')),
               ],
             ),
             const SizedBox(height: 8),
-            _numField(_inseamCtrl, 'طول الساق الداخلي ($lenUnit)', '78'),
+            _numField(_inseamCtrl, '${_tr('sizing_inseam')} ($lenUnit)', '78'),
           ],
         ],
 
@@ -329,7 +347,7 @@ class _SmartSizeFinderSheetState extends State<SmartSizeFinderSheet> with Single
           controlAffinity: ListTileControlAffinity.leading,
           value: _saveProfile,
           onChanged: (v) => setState(() => _saveProfile = v ?? true),
-          title: Text('احفظ مقاساتي للتسوق السريع بفلتر «متوفر بمقاسي»', style: textRegular.copyWith(fontSize: Dimensions.fontSizeSmall)),
+          title: Text(_tr('sizing_save_profile'), style: textRegular.copyWith(fontSize: Dimensions.fontSizeSmall)),
         ),
 
         SizedBox(
@@ -339,7 +357,7 @@ class _SmartSizeFinderSheetState extends State<SmartSizeFinderSheet> with Single
             icon: ctrl.isRecommending
                 ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                 : const Icon(Icons.auto_awesome_rounded),
-            label: const Text('احسب مقاسي المناسب الآن'),
+            label: Text(_tr('sizing_calc_btn')),
             style: ElevatedButton.styleFrom(
               padding: const EdgeInsets.symmetric(vertical: 13),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -349,7 +367,7 @@ class _SmartSizeFinderSheetState extends State<SmartSizeFinderSheet> with Single
 
         if (ctrl.errorMessage != null) ...[
           const SizedBox(height: 10),
-          Text(ctrl.errorMessage!, style: textRegular.copyWith(color: Colors.red, fontSize: Dimensions.fontSizeSmall)),
+          Text(_resolveError(ctrl.errorMessage!), style: textRegular.copyWith(color: Colors.red, fontSize: Dimensions.fontSizeSmall)),
         ],
 
         if (rec != null && rec.recommendedSize != null) ...[
@@ -370,7 +388,7 @@ class _SmartSizeFinderSheetState extends State<SmartSizeFinderSheet> with Single
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('المقاس المقترح لك', style: textRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: theme.hintColor)),
+                          Text(_tr('sizing_recommended_title'), style: textRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: theme.hintColor)),
                           Row(
                             children: [
                               Text(
@@ -385,7 +403,7 @@ class _SmartSizeFinderSheetState extends State<SmartSizeFinderSheet> with Single
                                   borderRadius: BorderRadius.circular(20),
                                 ),
                                 child: Text(
-                                  'تطابق ${rec.confidence}%',
+                                  _tr('sizing_match_pct', {'pct': '${rec.confidence}'}),
                                   style: textBold.copyWith(color: Colors.white, fontSize: 12),
                                 ),
                               ),
@@ -403,7 +421,7 @@ class _SmartSizeFinderSheetState extends State<SmartSizeFinderSheet> with Single
                         style: ElevatedButton.styleFrom(
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         ),
-                        child: const Text('اختيار المقاس'),
+                        child: Text(_tr('sizing_apply_btn')),
                       ),
                   ],
                 ),
@@ -462,7 +480,7 @@ class _SmartSizeFinderSheetState extends State<SmartSizeFinderSheet> with Single
   ) {
     final theme = Theme.of(context);
     final imp = ctrl.useInches;
-    final unit = imp ? 'إنش' : 'سم';
+    final unit = imp ? _tr('sizing_in') : _tr('sizing_cm');
     final recSize = ctrl.currentRecommendation?.recommendedSize;
 
     return ListView(
@@ -485,17 +503,17 @@ class _SmartSizeFinderSheetState extends State<SmartSizeFinderSheet> with Single
             headingRowColor: WidgetStatePropertyAll(theme.primaryColor.withValues(alpha: 0.08)),
             columnSpacing: 16,
             columns: [
-              const DataColumn(label: Text('المقاس')),
+              DataColumn(label: Text(_tr('sizing_size_col'))),
               const DataColumn(label: Text('CN')),
               const DataColumn(label: Text('EU')),
               const DataColumn(label: Text('US')),
               if (!isFootwear) ...[
-                DataColumn(label: Text('الصدر ($unit)')),
-                DataColumn(label: Text('الوسط ($unit)')),
-                DataColumn(label: Text('الأرداف ($unit)')),
+                DataColumn(label: Text('${_tr('sizing_chest')} ($unit)')),
+                DataColumn(label: Text('${_tr('sizing_waist')} ($unit)')),
+                DataColumn(label: Text('${_tr('sizing_hip')} ($unit)')),
               ] else
-                const DataColumn(label: Text('القدم (mm)')),
-              const DataColumn(label: Text('التوفر')),
+                DataColumn(label: Text(_tr('sizing_foot_mm'))),
+              DataColumn(label: Text(_tr('sizing_status_col'))),
             ],
             rows: guide.measurements.map((row) {
               final isRec = recSize != null && row.sizeLabel == recSize;
@@ -513,7 +531,7 @@ class _SmartSizeFinderSheetState extends State<SmartSizeFinderSheet> with Single
                   ] else
                     DataCell(Text(row.footLengthMm != null ? '${row.footLengthMm!.round()}' : '-')),
                   DataCell(Text(
-                    row.inStock ? 'متوفر' : 'نفذت',
+                    row.inStock ? _tr('sizing_in_stock') : _tr('sizing_out_of_stock'),
                     style: textBold.copyWith(fontSize: 12, color: row.inStock ? Colors.green : Colors.red),
                   )),
                 ],
@@ -531,14 +549,17 @@ class _SmartSizeFinderSheetState extends State<SmartSizeFinderSheet> with Single
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('تقييم العملاء لمطابقة المقاس (${guide.communityFit.total})', style: textBold.copyWith(fontSize: 13)),
+              Text(
+                '${_tr('sizing_community_title')} (${guide.communityFit.total})',
+                style: textBold.copyWith(fontSize: 13),
+              ),
               const SizedBox(height: 8),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('أصغر ${guide.communityFit.runsSmallPct}%', style: textRegular.copyWith(fontSize: 12)),
-                  Text('مظبوط ${guide.communityFit.trueToSizePct}%', style: textBold.copyWith(fontSize: 12, color: Colors.green)),
-                  Text('أكبر ${guide.communityFit.runsLargePct}%', style: textRegular.copyWith(fontSize: 12)),
+                  Text('${_tr('sizing_vote_small')} ${guide.communityFit.runsSmallPct}%', style: textRegular.copyWith(fontSize: 12)),
+                  Text('${_tr('sizing_vote_true')} ${guide.communityFit.trueToSizePct}%', style: textBold.copyWith(fontSize: 12, color: Colors.green)),
+                  Text('${_tr('sizing_vote_large')} ${guide.communityFit.runsLargePct}%', style: textRegular.copyWith(fontSize: 12)),
                 ],
               ),
               if (Provider.of<AuthController>(context, listen: false).isLoggedIn()) ...[
@@ -548,21 +569,21 @@ class _SmartSizeFinderSheetState extends State<SmartSizeFinderSheet> with Single
                     Expanded(
                       child: OutlinedButton(
                         onPressed: () => ctrl.submitFitVote(widget.productId, -1),
-                        child: const Text('أصغر', style: TextStyle(fontSize: 12)),
+                        child: Text(_tr('sizing_vote_small'), style: const TextStyle(fontSize: 12)),
                       ),
                     ),
                     const SizedBox(width: 6),
                     Expanded(
                       child: OutlinedButton(
                         onPressed: () => ctrl.submitFitVote(widget.productId, 0),
-                        child: const Text('مظبوط', style: TextStyle(fontSize: 12)),
+                        child: Text(_tr('sizing_vote_true'), style: const TextStyle(fontSize: 12)),
                       ),
                     ),
                     const SizedBox(width: 6),
                     Expanded(
                       child: OutlinedButton(
                         onPressed: () => ctrl.submitFitVote(widget.productId, 1),
-                        child: const Text('أكبر', style: TextStyle(fontSize: 12)),
+                        child: Text(_tr('sizing_vote_large'), style: const TextStyle(fontSize: 12)),
                       ),
                     ),
                   ],
@@ -578,7 +599,7 @@ class _SmartSizeFinderSheetState extends State<SmartSizeFinderSheet> with Single
   Widget _choiceChip(String label, bool selected, VoidCallback onTap) {
     final theme = Theme.of(context);
     return ChoiceChip(
-      label: Text(label, style: TextStyle(fontSize: 12, color: selected ? Colors.white : null)),
+      label: Text(label, style: TextStyle(fontSize: 11, color: selected ? Colors.white : null)),
       selected: selected,
       selectedColor: theme.primaryColor,
       onSelected: (_) => onTap(),

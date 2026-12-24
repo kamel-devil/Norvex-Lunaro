@@ -10,6 +10,7 @@ import 'package:kk_thotix_norvex_lunaro/features/product_details/domain/models/p
 import 'package:kk_thotix_norvex_lunaro/features/product_details/widgets/cart_bottom_sheet_widget.dart';
 import 'package:kk_thotix_norvex_lunaro/features/size_finder/controllers/size_finder_controller.dart';
 import 'package:kk_thotix_norvex_lunaro/features/virtual_try_on/controllers/vton_controller.dart';
+import 'package:kk_thotix_norvex_lunaro/localization/language_constrants.dart';
 import 'package:kk_thotix_norvex_lunaro/utill/custom_themes.dart';
 import 'package:kk_thotix_norvex_lunaro/utill/dimensions.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -43,6 +44,21 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen> {
   String? _selectedColorHex;
   String? _selectedSizeLabel;
   VtonController? _vtonController;
+
+  String _tr(String key, [Map<String, String>? vars]) {
+    var out = getTranslated(key, context) ?? key;
+    if (vars != null) {
+      vars.forEach((k, v) => out = out.replaceAll('{$k}', v));
+    }
+    return out;
+  }
+
+  String _resolveError(String raw) {
+    if (raw.startsWith('vton_') || raw.startsWith('sizing_')) {
+      return _tr(raw);
+    }
+    return raw;
+  }
 
   @override
   void initState() {
@@ -83,21 +99,21 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen> {
     } on PlatformException catch (e) {
       if (!mounted) return;
       if (e.code == 'camera_access_denied' || e.code == 'photo_access_denied') {
-        showCustomSnackBar('يرجى السماح بصلاحية الكاميرا أو الصور من إعدادات الجهاز.', context);
+        showCustomSnackBar(_tr('vton_err_camera_denied'), context);
         openAppSettings();
       } else {
-        showCustomSnackBar('تعذر فتح الكاميرا أو اختيار الصورة.', context);
+        showCustomSnackBar(_tr('vton_err_capture_failed'), context);
       }
     } catch (_) {
       if (mounted) {
-        showCustomSnackBar('تعذر اختيار الصورة؛ يرجى المحاولة مرة أخرى.', context);
+        showCustomSnackBar(_tr('vton_err_capture_failed'), context);
       }
     }
   }
 
   Future<void> _runGeneration(VtonController ctrl, {int? savedPhotoId}) async {
     if (savedPhotoId == null && _pickedPhoto == null) {
-      showCustomSnackBar('يرجى التقاط صورة بالكاميرا أو اختيار صورة من المعرض أولاً.', context);
+      showCustomSnackBar(_tr('vton_err_pick_photo_first'), context);
       return;
     }
     final authCtrl = Provider.of<AuthController>(context, listen: false);
@@ -121,14 +137,14 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen> {
     setState(() => _isSharing = false);
 
     if (file == null) {
-      showCustomSnackBar('تعذر تجهيز الصورة للمشاركة.', context);
+      showCustomSnackBar(_tr('vton_err_share_failed'), context);
       return;
     }
 
     await SharePlus.instance.share(
       ShareParams(
         files: [XFile(file.path)],
-        text: 'تجربتي الافتراضية لـ ${widget.product.name ?? ''}',
+        text: _tr('vton_share_caption', {'product': widget.product.name ?? ''}),
       ),
     );
   }
@@ -141,7 +157,7 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen> {
           appBar: AppBar(
             backgroundColor: Colors.black,
             foregroundColor: Colors.white,
-            title: const Text('معاينة النتيجة'),
+            title: Text(_tr('vton_preview_zoom_title')),
           ),
           body: PhotoView(
             imageProvider: NetworkImage(imageUrl),
@@ -159,7 +175,7 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen> {
     final isLoggedIn = Provider.of<AuthController>(context, listen: false).isLoggedIn();
 
     return Scaffold(
-      appBar: const CustomAppBar(title: 'جرّبها عليك بالكاميرا (AI Try-On)'),
+      appBar: CustomAppBar(title: _tr('vton_modal_title')),
       body: Consumer<VtonController>(
         builder: (context, ctrl, _) {
           final sess = ctrl.activeSession;
@@ -204,14 +220,20 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen> {
                             children: [
                               if (_selectedSizeLabel != null && _selectedSizeLabel!.isNotEmpty)
                                 Chip(
-                                  label: Text('المقاس: $_selectedSizeLabel', style: const TextStyle(fontSize: 11)),
+                                  label: Text(
+                                    _tr('vton_size_chip', {'size': _selectedSizeLabel!}),
+                                    style: const TextStyle(fontSize: 11),
+                                  ),
                                   visualDensity: VisualDensity.compact,
                                   padding: EdgeInsets.zero,
                                 ),
                               if (ctrl.status != null)
                                 Chip(
                                   label: Text(
-                                    'متبقي اليوم: ${ctrl.status!.quota.remaining}/${ctrl.status!.quota.limit}',
+                                    _tr('vton_quota_remaining', {
+                                      'remaining': '${ctrl.status!.quota.remaining}',
+                                      'limit': '${ctrl.status!.quota.limit}',
+                                    }),
                                     style: const TextStyle(fontSize: 11),
                                   ),
                                   visualDensity: VisualDensity.compact,
@@ -240,7 +262,7 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'صورتك مشفّرة وخاصة بك وحدك وتُحذف تلقائياً خلال ${ctrl.status?.retentionHours ?? 24} ساعة أو فوراً بضغطة زر.',
+                        _tr('vton_privacy_banner', {'hours': '${ctrl.status?.retentionHours ?? 24}'}),
                         style: textRegular.copyWith(fontSize: 12),
                       ),
                     ),
@@ -263,13 +285,13 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen> {
                       const CircularProgressIndicator(),
                       const SizedBox(height: 18),
                       Text(
-                        'جاري تلبيس القطعة على جسمك بالذكاء الاصطناعي...',
+                        _tr('vton_processing_title'),
                         textAlign: TextAlign.center,
                         style: textBold.copyWith(fontSize: 15),
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'تستغرق المعالجة عادةً 8 إلى 20 ثانية للحصول على واقعية فائقة.',
+                        _tr('vton_processing_subtitle'),
                         textAlign: TextAlign.center,
                         style: textRegular.copyWith(fontSize: 12, color: theme.hintColor),
                       ),
@@ -285,7 +307,7 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'اسحب المؤشر يميناً أو يساراً للمقارنة (أو اضغط على الصورة للتكبير)',
+                  _tr('vton_slider_hint_mobile'),
                   textAlign: TextAlign.center,
                   style: textRegular.copyWith(fontSize: 12, color: theme.hintColor),
                 ),
@@ -303,7 +325,7 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen> {
                           );
                         },
                         icon: const Icon(Icons.shopping_bag_outlined, size: 18),
-                        label: const Text('أضف للسلة'),
+                        label: Text(_tr('vton_add_to_cart_btn')),
                         style: ElevatedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 12),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -317,7 +339,7 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen> {
                         icon: _isSharing
                             ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
                             : const Icon(Icons.share_rounded, size: 18),
-                        label: const Text('حفظ / مشاركة'),
+                        label: Text(_tr('vton_share_result_btn')),
                         style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 12),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -333,7 +355,7 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen> {
                       child: TextButton.icon(
                         onPressed: () => ctrl.resetSession(),
                         icon: const Icon(Icons.refresh_rounded, size: 18),
-                        label: const Text('تجربة صورة أخرى'),
+                        label: Text(_tr('vton_try_another_btn')),
                       ),
                     ),
                     Expanded(
@@ -345,10 +367,10 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen> {
                           );
                           if (!context.mounted) return;
                           setState(() => _pickedPhoto = null);
-                          showCustomSnackBar('تم حذف صورتك ونتيجة التجربة نهائياً.', context, isError: false);
+                          showCustomSnackBar(_tr('vton_wipe_success'), context, isError: false);
                         },
                         icon: const Icon(Icons.delete_outline, color: Colors.red, size: 18),
-                        label: const Text('احذف صورتي الآن', style: TextStyle(color: Colors.red)),
+                        label: Text(_tr('vton_wipe_now_btn'), style: const TextStyle(color: Colors.red)),
                       ),
                     ),
                   ],
@@ -367,14 +389,14 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('لديك صورة شخصية محفوظة — جرّب بها مباشرة!', style: textBold.copyWith(fontSize: 13)),
+                        Text(_tr('vton_saved_banner'), style: textBold.copyWith(fontSize: 13)),
                         const SizedBox(height: 8),
                         Row(
                           children: [
                             Expanded(
                               child: ElevatedButton(
                                 onPressed: () => _runGeneration(ctrl, savedPhotoId: ctrl.status!.savedPhoto!.id),
-                                child: const Text('جرّب بصورتي المحفوظة ✨'),
+                                child: Text(_tr('vton_use_saved_btn')),
                               ),
                             ),
                             const SizedBox(width: 8),
@@ -385,7 +407,7 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen> {
                                   isGuest: !authCtrl.isLoggedIn(),
                                 );
                               },
-                              child: const Text('حذف', style: TextStyle(color: Colors.red)),
+                              child: Text(_tr('vton_delete_saved_btn'), style: const TextStyle(color: Colors.red)),
                             ),
                           ],
                         ),
@@ -401,7 +423,7 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen> {
                       child: ElevatedButton.icon(
                         onPressed: () => _pickPhoto(ImageSource.camera),
                         icon: const Icon(Icons.camera_alt_rounded),
-                        label: const Text('التقط بالكاميرا'),
+                        label: Text(_tr('vton_mobile_camera_btn')),
                         style: ElevatedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 14),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -413,7 +435,7 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen> {
                       child: OutlinedButton.icon(
                         onPressed: () => _pickPhoto(ImageSource.gallery),
                         icon: const Icon(Icons.photo_library_outlined),
-                        label: const Text('اختر من المعرض'),
+                        label: Text(_tr('vton_upload_photo_btn')),
                         style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 14),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -436,13 +458,13 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  Text('كيف تفضّل القَصّة؟', style: textMedium.copyWith(fontSize: 13)),
+                  Text(_tr('vton_fit_pref_label'), style: textMedium.copyWith(fontSize: 13)),
                   const SizedBox(height: 6),
                   Row(
                     children: [
                       Expanded(
                         child: ChoiceChip(
-                          label: const Text('ماسك', style: TextStyle(fontSize: 12)),
+                          label: Text(_tr('vton_fit_tight'), style: const TextStyle(fontSize: 11)),
                           selected: _fitPreference == 'tight',
                           onSelected: (_) => setState(() => _fitPreference = 'tight'),
                         ),
@@ -450,7 +472,7 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen> {
                       const SizedBox(width: 6),
                       Expanded(
                         child: ChoiceChip(
-                          label: const Text('مظبوط', style: TextStyle(fontSize: 12)),
+                          label: Text(_tr('vton_fit_regular'), style: const TextStyle(fontSize: 11)),
                           selected: _fitPreference == 'regular',
                           onSelected: (_) => setState(() => _fitPreference = 'regular'),
                         ),
@@ -458,7 +480,7 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen> {
                       const SizedBox(width: 6),
                       Expanded(
                         child: ChoiceChip(
-                          label: const Text('واسع', style: TextStyle(fontSize: 12)),
+                          label: Text(_tr('vton_fit_loose'), style: const TextStyle(fontSize: 11)),
                           selected: _fitPreference == 'loose',
                           onSelected: (_) => setState(() => _fitPreference = 'loose'),
                         ),
@@ -472,7 +494,7 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen> {
                       value: _savePhoto,
                       onChanged: (v) => setState(() => _savePhoto = v ?? false),
                       title: Text(
-                        'احفظ صورتي بشكل خاص لـ 24 ساعة لتجربة ملابس أخرى بضغطة زر',
+                        _tr('vton_save_photo_checkbox'),
                         style: textRegular.copyWith(fontSize: 12),
                       ),
                     ),
@@ -482,7 +504,7 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen> {
                     child: ElevatedButton.icon(
                       onPressed: () => _runGeneration(ctrl),
                       icon: const Icon(Icons.auto_awesome_rounded),
-                      label: const Text('ابدأ تجربة القطعة عليّ الآن ✨'),
+                      label: Text(_tr('vton_start_tryon_btn')),
                       style: ElevatedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -502,7 +524,7 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen> {
                     border: Border.all(color: Colors.red.withValues(alpha: 0.3)),
                   ),
                   child: Text(
-                    ctrl.errorMessage!,
+                    _resolveError(ctrl.errorMessage!),
                     style: textRegular.copyWith(color: Colors.red.shade800, fontSize: 13),
                   ),
                 ),
@@ -568,12 +590,12 @@ class _VirtualTryOnScreenState extends State<VirtualTryOnScreen> {
                     Positioned(
                       top: 10,
                       left: 10,
-                      child: _overlayTag('قبل'),
+                      child: _overlayTag(_tr('vton_before_tag')),
                     ),
                     Positioned(
                       top: 10,
                       right: 10,
-                      child: _overlayTag('بعد التجربة ✨', highlight: true),
+                      child: _overlayTag(_tr('vton_after_tag'), highlight: true),
                     ),
                   ],
                 ),
@@ -605,5 +627,5 @@ class _HorizontalClipper extends CustomClipper<Rect> {
   Rect getClip(Size size) => Rect.fromLTWH(0, 0, size.width * fraction, size.height);
 
   @override
-  bool shouldReclip(_HorizontalClipper oldClipper) => oldClipper.fraction != fraction;
+  bool shouldReclip(covariant _HorizontalClipper oldClipper) => oldClipper.fraction != fraction;
 }
