@@ -29,6 +29,7 @@ import 'package:kk_thotix_norvex_lunaro/features/reorder/controllers/re_order_co
 import 'package:kk_thotix_norvex_lunaro/features/restock/controllers/restock_controller.dart';
 import 'package:kk_thotix_norvex_lunaro/features/prescription/controllers/prescription_controller.dart';
 import 'package:kk_thotix_norvex_lunaro/features/size_finder/controllers/size_finder_controller.dart';
+import 'package:kk_thotix_norvex_lunaro/features/virtual_try_on/controllers/vton_controller.dart';
 import 'package:kk_thotix_norvex_lunaro/features/review/controllers/review_controller.dart';
 import 'package:kk_thotix_norvex_lunaro/features/shipping/controllers/shipping_controller.dart';
 import 'package:kk_thotix_norvex_lunaro/features/splash/controllers/splash_controller.dart';
@@ -160,6 +161,7 @@ Future<void> main() async {
       ChangeNotifierProvider(create: (context) => di.sl<RestockController>()),
       ChangeNotifierProvider(create: (context) => di.sl<PrescriptionController>()),
       ChangeNotifierProvider(create: (context) => di.sl<SizeFinderController>()),
+      ChangeNotifierProvider(create: (context) => di.sl<VtonController>()),
     ],
     child: MyApp(body: body),
   ));

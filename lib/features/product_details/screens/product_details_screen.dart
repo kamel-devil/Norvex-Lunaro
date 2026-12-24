@@ -11,6 +11,7 @@ import 'package:kk_thotix_norvex_lunaro/features/product_details/widgets/product
 import 'package:kk_thotix_norvex_lunaro/features/product_details/widgets/product_specification_widget.dart';
 import 'package:kk_thotix_norvex_lunaro/features/product_details/widgets/product_title_widget.dart';
 import 'package:kk_thotix_norvex_lunaro/features/size_finder/widgets/smart_size_finder_sheet.dart';
+import 'package:kk_thotix_norvex_lunaro/features/virtual_try_on/screens/virtual_try_on_screen.dart';
 import 'package:kk_thotix_norvex_lunaro/features/product_details/widgets/promise_widget.dart';
 import 'package:kk_thotix_norvex_lunaro/features/product_details/widgets/related_product_widget.dart';
 import 'package:kk_thotix_norvex_lunaro/features/product_details/widgets/review_and_specification_widget.dart';
@@ -263,6 +264,65 @@ class _ProductDetailsState extends State<ProductDetails> {
                                   ),
                                 ),
                                 Icon(Icons.auto_awesome_rounded, color: Theme.of(context).primaryColor, size: 18),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+
+                    if (details.productDetailsModel?.hasVirtualTryOn == true && details.productDetailsModel?.id != null)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: Dimensions.homePagePadding,
+                          vertical: Dimensions.paddingSizeExtraSmall,
+                        ),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(14),
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => VirtualTryOnScreen(product: details.productDetailsModel!),
+                            ),
+                          ),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [
+                                  Theme.of(context).primaryColor.withValues(alpha: 0.14),
+                                  const Color(0xFFC5A059).withValues(alpha: 0.14),
+                                ],
+                              ),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: Theme.of(context).primaryColor.withValues(alpha: 0.35),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(Icons.camera_alt_rounded, color: Theme.of(context).primaryColor, size: 20),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'جرّبها عليك بالكاميرا ✨ (AI Try-On)',
+                                        style: textBold.copyWith(
+                                          fontSize: Dimensions.fontSizeDefault,
+                                          color: Theme.of(context).primaryColor,
+                                        ),
+                                      ),
+                                      Text(
+                                        'التقط صورتك أو اخترها لترى هذه القطعة على جسمك قبل الشراء',
+                                        style: textRegular.copyWith(
+                                          fontSize: Dimensions.fontSizeSmall,
+                                          color: Theme.of(context).hintColor,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Icon(Icons.arrow_forward_ios_rounded, color: Theme.of(context).primaryColor, size: 14),
                               ],
                             ),
                           ),

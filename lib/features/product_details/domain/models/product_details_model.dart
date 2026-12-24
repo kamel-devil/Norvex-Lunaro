@@ -71,6 +71,8 @@ class ProductDetailsModel {
   int? isRestockRequested;
   ClearanceSale? clearanceSale;
   bool? hasSizeGuide;
+  bool? hasVirtualTryOn;
+  String? vtonGarmentCategory;
 
   ProductDetailsModel(
       {int? id,
@@ -139,7 +141,9 @@ class ProductDetailsModel {
       this.restockRequestedList,
       this.isRestockRequested,
       this.clearanceSale,
-      this.hasSizeGuide}) {
+      this.hasSizeGuide,
+      this.hasVirtualTryOn,
+      this.vtonGarmentCategory}) {
     if (id != null) {
       _id = id;
     }
@@ -583,6 +587,8 @@ class ProductDetailsModel {
         ? ClearanceSale.fromJson(json['clearance_sale'])
         : null;
     hasSizeGuide = json['has_size_guide'] == true || json['has_size_guide'] == 1;
+    hasVirtualTryOn = json['has_virtual_try_on'] == true || json['has_virtual_try_on'] == 1;
+    vtonGarmentCategory = json['vton_garment_category']?.toString();
   }
 }
 

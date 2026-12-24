@@ -127,6 +127,8 @@ import 'package:kk_thotix_norvex_lunaro/features/prescription/controllers/prescr
 import 'package:kk_thotix_norvex_lunaro/features/prescription/domain/repositories/prescription_repository.dart';
 import 'package:kk_thotix_norvex_lunaro/features/size_finder/controllers/size_finder_controller.dart';
 import 'package:kk_thotix_norvex_lunaro/features/size_finder/domain/repositories/size_finder_repository.dart';
+import 'package:kk_thotix_norvex_lunaro/features/virtual_try_on/controllers/vton_controller.dart';
+import 'package:kk_thotix_norvex_lunaro/features/virtual_try_on/domain/repositories/vton_repository.dart';
 import 'package:kk_thotix_norvex_lunaro/features/restock/controllers/restock_controller.dart';
 import 'package:kk_thotix_norvex_lunaro/features/restock/domain/repositories/restock_repository.dart';
 import 'package:kk_thotix_norvex_lunaro/features/restock/domain/repositories/restock_repository_interface.dart';
@@ -244,6 +246,7 @@ Future<void> init() async {
   sl.registerLazySingleton(() => RestockRepository(dioClient: sl()));
   sl.registerLazySingleton(() => PrescriptionRepository(dioClient: sl()));
   sl.registerLazySingleton(() => SizeFinderRepository(dioClient: sl()));
+  sl.registerLazySingleton(() => VtonRepository(dioClient: sl(), sharedPreferences: sl()));
 
 
   // Provider
@@ -286,6 +289,7 @@ Future<void> init() async {
   sl.registerFactory(() => RestockController(restockServiceInterface: sl()));
   sl.registerFactory(() => PrescriptionController(prescriptionRepository: sl()));
   sl.registerFactory(() => SizeFinderController(repository: sl(), sharedPreferences: sl()));
+  sl.registerFactory(() => VtonController(repository: sl()));
 
   //interface
   AddressRepoInterface addressRepoInterface = AddressRepository(dioClient: sl());

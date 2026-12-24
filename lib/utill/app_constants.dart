@@ -173,6 +173,9 @@ class AppConstants {
   static const String sizingFilterProductsUri = '/api/v1/sizing/filter-products';
   static const String sizingFeedbackUri = '/api/v1/sizing/feedback';
   static const String customerBodyProfilesUri = '/api/v1/customer/body-profiles';
+  static const String vtonStatusUri = '/api/v1/vton/status';
+  static const String vtonSessionsUri = '/api/v1/vton/sessions';
+  static const String vtonSavedPhotoUri = '/api/v1/vton/saved-photo';
 
   //address
   static const String updateAddressUri = '/api/v1/customer/address/update';
